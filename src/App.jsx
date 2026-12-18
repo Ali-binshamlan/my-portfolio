@@ -1,59 +1,18 @@
-import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
-import Navbar from "./components/Navbar";
-import HeroSection from "./components/HeroSection";
-import WorkExperience from "./components/WorkExperience";
-import MyProjects from "./components/MyProjects";
-import ProjectDetails from "./components/ProjectDetails";
-import MySkills from "./components/MySkills";
-import GetInTouch from "./components/GetInTouch";
-import Projects from "./components/Projects";
-import ScrollToTop from "./components/ScrollToTop";
-import ScrollProgress from "./components/ScrollProgress";
-import Footer from "./components/Footer";
-import CodeParallax from "./components/CodeParallax";
-
-const SpaceBackground = lazy(() => import("./components/three/SpaceBackground"));
+import Deck from "./deck/Deck";
+import ProjectPage from "./pages/ProjectPage";
 
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <Suspense fallback={null}>
-        <SpaceBackground />
-      </Suspense>
-      <ScrollProgress />
-      <Navbar />
-      <ScrollToTop /> 
       <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              <div className="">
-                <HeroSection />
-              </div>
-              <div className="">
-                <WorkExperience />
-              </div>
-              <CodeParallax />
-              <div className="">
-                <MyProjects />
-              </div>
-              <div className="">
-                <MySkills />
-              </div>
-              <div className="">
-                <GetInTouch />
-              </div>
-            </>
-          }
-        />
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:projectId" element={<ProjectDetails />} />
-        <Route path="/Contact" element={<GetInTouch />} />
+        <Route path="/" element={<Deck />} />
+        <Route path="/projects" element={<Navigate to="/#projects" replace />} />
+        <Route path="/Contact" element={<Navigate to="/#contact" replace />} />
+        <Route path="/projects/:projectId" element={<ProjectPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Footer />
     </MotionConfig>
   );
 }

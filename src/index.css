@@ -1,18 +1,51 @@
 @import "tailwindcss";
+@import "@fontsource/fredoka/400.css";
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/fredoka/700.css";
+@import "@fontsource/nunito/400.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
 
-body{
-    background-color: #05050a;
+@theme {
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --font-sans: "Nunito", system-ui, sans-serif;
+  --color-ink: #1f3a5f;
+  --color-cream: #fff8e6;
+  --color-azure: #3d9bff;
+  --color-coral: #ff7a2f;
+  --color-sun: #ffd23f;
+  --color-grass: #5cc24a;
+  --color-sky: #cfe7ff;
 }
-/* مساحة للشريط السفلي في الجوال */
-@media (max-width: 767px) {
-  body { padding-bottom: 84px; }
+
+/* موقع بصفحة واحدة: لا تمرير، والمحتوى يتحرك */
+html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: #fff3d6;
+  color: #1f3a5f;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
 }
+.font-display { font-family: var(--font-display); }
+::selection { background: #ffd23f; color: #1f3a5f; }
+:focus-visible { outline: 3px solid #ff7a2f; outline-offset: 3px; }
 
-/* إطار تركيز واضح لمستخدمي الكيبورد */
-:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+/* شريط متحرك */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.marquee { display: flex; width: max-content; animation: marquee 32s linear infinite; }
+.marquee-rev { display: flex; width: max-content; animation: marquee-rev 38s linear infinite; }
+.marquee:hover, .marquee-rev:hover { animation-play-state: paused; }
 
-/* تمرير لقطة الموقع داخل شاشة اللابتوب */
 @keyframes screen-scroll {
   0%, 8% { object-position: 50% 0%; }
   92%, 100% { object-position: 50% 100%; }
+}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 24s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee, .marquee-rev, .spin-slow { animation: none; }
 }
