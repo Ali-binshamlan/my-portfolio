@@ -1,51 +1,40 @@
-import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Sheet, SheetTitle, fade } from "../ui";
+import { Sheet, SheetTitle, fade, Marquee, Stamp } from "../ui";
 
-const groups = [
-  { title: "Languages", items: ["JavaScript", "TypeScript", "HTML5", "CSS3"] },
-  { title: "Frameworks & Libraries", items: ["Next.js", "React.js", "Tailwind CSS", "Bootstrap 5", "Redux"] },
-  { title: "APIs & Tools", items: ["REST APIs", "Axios", "Git", "GitHub", "VS Code"] },
-  { title: "Other Tools", items: ["CI/CD", "Agile", "Scrum"] },
-  { title: "Core Competencies", items: ["Responsive Web Design", "Performance Optimization", "REST API Integration", "Clean Code"] },
-  { title: "Soft Skills", items: ["Communication", "Problem Solving", "Teamwork", "Time Management", "Flexibility"] },
+// ثلاثة أشرطة تتحرك باتجاهين، كل شريط يجمع مجموعتين من الـ CV
+const rows = [
+  { label: "Languages · Frameworks & Libraries", items: ["JavaScript", "TypeScript", "HTML5", "CSS3", "Next.js", "React.js", "Tailwind CSS", "Bootstrap 5", "Redux"], dur: 38, rev: false },
+  { label: "APIs & Tools · Other Tools", items: ["REST APIs", "Axios", "Git", "GitHub", "VS Code", "CI/CD", "Agile", "Scrum"], dur: 34, rev: true },
+  { label: "Core Competencies · Soft Skills", items: ["Responsive Web Design", "Performance Optimization", "REST API Integration", "Clean Code", "Communication", "Problem Solving", "Teamwork", "Time Management", "Flexibility"], dur: 46, rev: false },
 ];
 
 export default function Skills() {
-  const [on, setOn] = useState(0);
-  const [auto, setAuto] = useState(true);
-  useEffect(() => {
-    if (!auto) return;
-    const id = setInterval(() => setOn((t) => (t + 1) % groups.length), 3000);
-    return () => clearInterval(id);
-  }, [auto]);
-
   return (
     <Sheet>
-      <div className="max-w-[1200px] mx-auto w-full">
+      <div className="max-w-[1200px] mx-auto w-full flex items-start justify-between gap-6">
         <SheetTitle>Skills</SheetTitle>
-        {/* المجموعة النشطة واضحة والباقي هادئ، وتتنقل تلقائياً */}
-        <motion.div variants={fade} className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5 md:gap-x-14 md:gap-y-10" onMouseLeave={() => setAuto(true)}>
-          {groups.map((g, i) => (
-            <button
-              key={g.title}
-              onMouseEnter={() => {
-                setOn(i);
-                setAuto(false);
-              }}
-              onClick={() => {
-                setOn(i);
-                setAuto(false);
-              }}
-              aria-pressed={i === on}
-              className={`text-left transition-opacity duration-500 ${i === on ? "opacity-100" : "opacity-40"}`}
-            >
-              <h3 className={`text-lg md:text-2xl font-semibold pb-2 mb-2 border-b-2 transition-colors duration-500 ${i === on ? "border-accent" : "border-line"}`}>{g.title}</h3>
-              <p className="text-sm md:text-lg leading-relaxed">{g.items.join(", ")}</p>
-            </button>
-          ))}
+        <motion.div className="hidden sm:block -mt-1" initial={{ opacity: 0, rotate: -60 }} animate={{ opacity: 1, rotate: 0 }} transition={{ duration: 1, delay: 0.9, ease: "easeOut" }}>
+          <Stamp text="Technologies I use • Technologies I use" size={124}>
+            <span className="font-display text-2xl">{"{ }"}</span>
+          </Stamp>
         </motion.div>
       </div>
+
+      {/* الأشرطة بعرض الشاشة كاملة */}
+      <motion.div variants={fade} className="-mx-6 md:-mx-16 lg:-mx-28 space-y-4 md:space-y-6">
+        {rows.map((r, i) => (
+          <div key={r.label}>
+            <p className="max-w-[1200px] mx-auto px-6 md:px-16 lg:px-0 mb-1 text-xs md:text-sm uppercase tracking-[0.14em] text-ink/50">{r.label}</p>
+            <Marquee
+              items={r.items}
+              reverse={r.rev}
+              dur={r.dur}
+              itemClass={`font-display text-[2.2rem] md:text-[4.2rem] leading-[1.15] pr-8 md:pr-14 after:content-['•'] after:ml-8 md:after:ml-14 after:text-accent ${i === 1 ? "text-accent" : "text-ink"}`}
+            />
+          </div>
+        ))}
+      </motion.div>
+      <span className="sr-only">Languages: JavaScript, TypeScript, HTML5, CSS3. Frameworks: Next.js, React.js, Tailwind CSS, Bootstrap 5, Redux. Tools: REST APIs, Axios, Git, GitHub, VS Code, CI/CD, Agile, Scrum.</span>
     </Sheet>
   );
 }

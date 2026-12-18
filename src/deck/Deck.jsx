@@ -14,11 +14,11 @@ import Loader from "./Loader";
 
 export const slides = [
   { id: "home", label: "Home", icon: FaHome, bg: "#fbfcfe", C: Home },
-  { id: "about", label: "About", icon: FaUser, bg: "#f2f5fc", C: About },
-  { id: "experience", label: "Experience", icon: FaBriefcase, bg: "#fbfcfe", C: Experience },
-  { id: "projects", label: "Projects", icon: FaLaptopCode, bg: "#f2f5fc", C: Projects },
-  { id: "skills", label: "Skills", icon: FaCode, bg: "#fbfcfe", C: Skills },
-  { id: "education", label: "Education", icon: FaGraduationCap, bg: "#f2f5fc", C: Education },
+  { id: "about", label: "About", icon: FaUser, bg: "#e8eeff", C: About },
+  { id: "experience", label: "Experience", icon: FaBriefcase, bg: "#fff3d1", C: Experience },
+  { id: "projects", label: "Projects", icon: FaLaptopCode, bg: "#e3f6ea", C: Projects },
+  { id: "skills", label: "Skills", icon: FaCode, bg: "#ffe6df", C: Skills },
+  { id: "education", label: "Education", icon: FaGraduationCap, bg: "#eee9ff", C: Education },
   { id: "contact", label: "Contact", icon: FaEnvelope, bg: "#fbfcfe", C: Contact },
 ];
 
@@ -33,11 +33,12 @@ const wasBooted = () => {
   }
 };
 
-// انتقال هادئ: القسم القديم يتلاشى وينزاح قليلاً، والجديد يدخل من جهة التنقل
+// انتقال دائري: القسم الجديد يتّسع كدائرة من أسفل الشاشة (أو من أعلاها عند الرجوع) فوق القسم القديم
+const origin = (d) => (d >= 0 ? "100%" : "0%");
 const pageV = {
-  enter: (d) => ({ opacity: 0, x: d * 40 }),
-  center: { opacity: 1, x: 0, transition: { duration: 0.45, ease: "easeOut" } },
-  exit: (d) => ({ opacity: 0, x: d * -40, transition: { duration: 0.25, ease: "easeIn" } }),
+  enter: (d) => ({ clipPath: `circle(0% at 50% ${origin(d)})` }),
+  center: (d) => ({ clipPath: `circle(150% at 50% ${origin(d)})`, transition: { duration: 0.95, ease: [0.76, 0, 0.24, 1] } }),
+  exit: (d) => ({ y: d * -36, transition: { duration: 0.95, ease: [0.76, 0, 0.24, 1] } }),
 };
 
 export default function Deck() {
@@ -53,7 +54,7 @@ export default function Deck() {
     (to) => {
       if (!booted || busy.current || to < 0 || to >= slides.length || to === indexRef.current) return;
       busy.current = true;
-      setTimeout(() => (busy.current = false), 750);
+      setTimeout(() => (busy.current = false), 1000);
       setPage([to, to > indexRef.current ? 1 : -1]);
       indexRef.current = to;
     },
@@ -116,13 +117,13 @@ export default function Deck() {
 
   const cur = slides[index];
   const Current = cur.C;
-  const pad = (n) => String(n).padStart(2, "0");
+  const pct = Math.round((index / (slides.length - 1)) * 100);
 
   return (
     <DeckContext.Provider value={{ go, index, ready }}>
       <div className="fixed inset-0 overflow-hidden text-ink transition-colors duration-500" style={{ background: cur.bg }}>
-        <AnimatePresence mode="wait" custom={dir} initial={false}>
-          <motion.section key={cur.id} id={cur.id} custom={dir} variants={pageV} initial="enter" animate="center" exit="exit" className="absolute inset-0">
+        <AnimatePresence custom={dir} initial={false}>
+          <motion.section key={cur.id} id={cur.id} custom={dir} variants={pageV} initial="enter" animate="center" exit="exit" className="absolute inset-0" style={{ background: cur.bg }}>
             <Current />
           </motion.section>
         </AnimatePresence>
@@ -146,11 +147,17 @@ export default function Deck() {
           </a>
         </header>
 
-        {/* تنقل بسيط أسفل اليمين (سطح المكتب) */}
+        {/* كبسولة التقدم (سطح المكتب): تمتلئ مع الانتقال بين الأقسام وتعرض النسبة */}
+        <div className="hidden md:flex fixed bottom-7 left-10 z-40 items-center" role="progressbar" aria-label="Progress through the site" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <div className="relative h-11 w-44 rounded-full bg-white/80 ring-1 ring-line overflow-hidden">
+            <motion.div className="absolute inset-y-0 left-0 min-w-[3.6rem] rounded-full bg-accent flex items-center justify-end pr-3.5" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.95, ease: [0.76, 0, 0.24, 1] }}>
+              <span className="text-sm font-medium tabular-nums text-white">{pct}%</span>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* أسهم التنقل أسفل اليمين (سطح المكتب) */}
         <div className="hidden md:flex fixed bottom-7 right-10 z-40 items-center gap-4">
-          <span className="text-sm text-ink/50 tabular-nums">
-            {pad(index + 1)} / {pad(slides.length)}
-          </span>
           {[-1, 1].map((d) => (
             <button
               key={d}

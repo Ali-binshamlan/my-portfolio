@@ -50,10 +50,11 @@ export default function Loader({ onDone }) {
         </div>
       </div>
       <div className="absolute bottom-10 md:bottom-14 inset-x-0 flex flex-col items-center gap-3">
-        <div className="w-48 md:w-64 h-1 rounded-full bg-line overflow-hidden">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        <div className="relative h-9 w-56 md:w-72 rounded-full bg-white ring-1 ring-line overflow-hidden">
+          <div className="absolute inset-y-0 left-0 min-w-[3.6rem] rounded-full bg-accent flex items-center justify-end pr-3.5" style={{ width: `${pct}%` }}>
+            <span className="text-sm font-medium tabular-nums text-white">{pct}%</span>
+          </div>
         </div>
-        <p className="text-sm text-ink/55 tabular-nums">{pct}%</p>
       </div>
     </motion.div>
   );

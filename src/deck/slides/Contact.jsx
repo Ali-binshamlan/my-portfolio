@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FaEnvelope, FaWhatsapp, FaLinkedin, FaGithub, FaFileAlt } from "react-icons/fa";
-import { Sheet, SheetTitle, fade } from "../ui";
+import { Sheet, SheetTitle, fade, Btn, Marquee } from "../ui";
 
 const links = [
   { label: "Email", value: "alishamlan47@gmail.com", href: "mailto:alishamlan47@gmail.com", icon: FaEnvelope },
@@ -29,12 +29,7 @@ function Form() {
       <input name="name" value={data.name} onChange={change} required placeholder="Your name" aria-label="Your name" className={field} />
       <input type="email" name="email" value={data.email} onChange={change} required placeholder="Your email" aria-label="Your email" className={field} />
       <textarea name="message" value={data.message} onChange={change} required rows={2} placeholder="What are you building?" aria-label="Your message" className={`${field} resize-none`} />
-      <button type="submit" className="group inline-flex items-center gap-3 px-6 py-3 bg-accent text-white font-medium text-lg rounded-full hover:bg-ink transition-colors">
-        {sent ? "Opening your email app" : "Send message"}
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" aria-hidden className="transition-transform group-hover:translate-x-1">
-          <path d="M3 12h17M14 6l6 6-6 6" />
-        </svg>
-      </button>
+      <Btn type="submit">{sent ? "Opening your email app" : "Send message"}</Btn>
       {sent && (
         <p className="text-sm text-ink/70" role="status">
           If nothing opened, write to <a className="underline" href="mailto:alishamlan47@gmail.com">alishamlan47@gmail.com</a>.
@@ -47,7 +42,11 @@ function Form() {
 export default function Contact() {
   return (
     <Sheet>
-      <div className="max-w-[1300px] mx-auto w-full">
+      {/* اسمك بحروف ضخمة تتحرك في الخلفية */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-[92px] md:bottom-[70px]">
+        <Marquee items={["Ali Bin Shamlan", "Ali Bin Shamlan"]} dur={50} itemClass="font-display text-[clamp(6rem,15vw,13rem)] leading-none pr-16 text-accent/[0.08]" />
+      </div>
+      <div className="relative max-w-[1300px] mx-auto w-full">
         <SheetTitle>Let&apos;s work together</SheetTitle>
         <div className="grid md:grid-cols-[1fr_1fr] gap-5 md:gap-16 items-start">
           <motion.div variants={fade} className="order-2 md:order-1">

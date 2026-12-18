@@ -37,3 +37,14 @@ body {
   0%, 8% { object-position: 50% 0%; }
   92%, 100% { object-position: 50% 100%; }
 }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.marquee { display: flex; width: max-content; animation: marquee var(--dur, 36s) linear infinite; }
+.marquee-rev { display: flex; width: max-content; animation: marquee-rev var(--dur, 40s) linear infinite; }
+.marquee:hover, .marquee-rev:hover { animation-play-state: paused; }
+.spin-slow { animation: spin-slow 18s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee, .marquee-rev, .spin-slow { animation: none; }
+}

@@ -26,8 +26,15 @@ export default function Experience() {
       <div className="max-w-[1200px] mx-auto w-full">
         <SheetTitle>Experience</SheetTitle>
         <div className="grid md:grid-cols-2 gap-8 md:gap-16">
-          {jobs.map((j) => (
-            <motion.article key={j.date} variants={fade}>
+          {jobs.map((j, ji) => (
+            <motion.article key={j.date} variants={fade} className="relative pl-6 md:pl-8">
+              <motion.span
+                aria-hidden
+                className="absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-accent origin-top"
+                initial={{ scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 1.2, delay: 0.9 + ji * 0.35, ease: [0.76, 0, 0.24, 1] }}
+              />
               <p className="text-base md:text-lg text-accent font-medium">{j.date}</p>
               <h3 className="font-display text-2xl md:text-4xl mt-1 leading-tight">{j.title}</h3>
               <p className="mt-1 text-lg md:text-xl text-ink/70">{j.company}</p>
