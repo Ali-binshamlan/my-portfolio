@@ -3,79 +3,77 @@ import { motion } from "framer-motion";
 // ===== متحركات الظهور المتسلسل داخل كل شريحة =====
 export const stagger = {
   hidden: {},
-  show: { transition: { delayChildren: 0.25, staggerChildren: 0.09 } },
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.62 } },
 };
 export const rise = {
-  hidden: { opacity: 0, y: 36 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 110, damping: 16 } },
+  hidden: { opacity: 0, y: 46 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 110, damping: 18 } },
 };
 export const pop = {
-  hidden: { opacity: 0, scale: 0.6, rotate: -8 },
-  show: { opacity: 1, scale: 1, rotate: 0, transition: { type: "spring", stiffness: 190, damping: 13 } },
+  hidden: { opacity: 0, scale: 0.86, y: 30 },
+  show: { opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 130, damping: 15 } },
 };
 
-// ===== بطاقة بأسلوب الملصقات: حدود سميكة وظل صلب =====
-export function Sticker({ children, className = "", color = "#fff8e6", shadow = 8, as: Tag = "div", ...props }) {
+// ===== أزرار على شكل كبسولة بأسلوب موقع anas =====
+const base =
+  "group inline-flex items-center gap-2.5 rounded-full pl-6 pr-2 py-2 text-base md:text-lg font-semibold transition-colors select-none";
+const looks = {
+  dark: "bg-ink text-white hover:bg-deep",
+  light: "bg-white text-ink ring-1 ring-ink/15 hover:bg-mist",
+  coral: "bg-coral text-white hover:bg-ink",
+  lilac: "bg-lilac text-ink hover:bg-white",
+};
+const dot = {
+  dark: "bg-lilac text-ink",
+  light: "bg-ink text-white",
+  coral: "bg-white text-coral",
+  lilac: "bg-ink text-white",
+};
+function Arrow() {
   return (
-    <Tag
-      className={`border-[3px] border-ink rounded-3xl ${className}`}
-      style={{ background: color, boxShadow: `0 ${shadow}px 0 #1f3a5f` }}
-      {...props}
-    >
-      {children}
-    </Tag>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
   );
 }
-
-// ===== زر بارز ينضغط عند الضغط =====
-export function Btn({ children, color = "#ff7a2f", edge = "#a8420a", text = "#fff", className = "", border = false, ...props }) {
+export function Btn({ look = "dark", children, className = "", ...rest }) {
   return (
-    <motion.button
-      whileHover={{ y: -3 }}
-      whileTap={{ y: 5, boxShadow: `0 1px 0 ${edge}` }}
-      style={{ background: color, color: text, boxShadow: `0 6px 0 ${edge}` }}
-      className={`inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full font-display font-semibold text-base md:text-lg ${border ? "border-[3px] border-ink" : ""} ${className}`}
-      {...props}
-    >
+    <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className={`${base} ${looks[look]} ${className}`} {...rest}>
       {children}
+      <span className={`grid place-items-center w-9 h-9 rounded-full transition-transform group-hover:translate-x-0.5 ${dot[look]}`}>
+        <Arrow />
+      </span>
     </motion.button>
   );
 }
-
-export function LinkBtn({ children, color = "#ff7a2f", edge = "#a8420a", text = "#fff", className = "", border = false, ...props }) {
+export function LinkBtn({ look = "dark", children, className = "", ...rest }) {
   return (
-    <motion.a
-      whileHover={{ y: -3 }}
-      whileTap={{ y: 5, boxShadow: `0 1px 0 ${edge}` }}
-      style={{ background: color, color: text, boxShadow: `0 6px 0 ${edge}` }}
-      className={`inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full font-display font-semibold text-base md:text-lg ${border ? "border-[3px] border-ink" : ""} ${className}`}
-      {...props}
-    >
+    <motion.a whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className={`${base} ${looks[look]} ${className}`} {...rest}>
       {children}
+      <span className={`grid place-items-center w-9 h-9 rounded-full transition-transform group-hover:translate-x-0.5 ${dot[look]}`}>
+        <Arrow />
+      </span>
     </motion.a>
   );
 }
 
-export function Chip({ children, color = "#fff", className = "" }) {
+export function Chip({ children, className = "" }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-ink text-xs md:text-sm font-bold ${className}`}
-      style={{ background: color }}
-    >
+    <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/70 ring-1 ring-ink/15 px-3.5 py-1 text-sm md:text-base font-semibold text-ink ${className}`}>
       {children}
     </span>
   );
 }
 
-// ===== شريط يتحرك باستمرار =====
-export function Marquee({ items, reverse = false, className = "", itemClass = "" }) {
+// ===== شريط نصوص متحرك =====
+export function Marquee({ items, itemClass = "", reverse = false }) {
   const list = [...items, ...items];
   return (
-    <div className={`overflow-hidden ${className}`}>
+    <div className="overflow-hidden" aria-hidden>
       <div className={reverse ? "marquee-rev" : "marquee"}>
-        {list.map((it, i) => (
-          <span key={i} className={`shrink-0 ${itemClass}`}>
-            {it}
+        {list.map((t, i) => (
+          <span key={i} className={`shrink-0 whitespace-nowrap ${itemClass}`}>
+            {t}
           </span>
         ))}
       </div>
@@ -83,44 +81,25 @@ export function Marquee({ items, reverse = false, className = "", itemClass = ""
   );
 }
 
-// ===== أشكال زخرفية عائمة =====
-const shapeSet = [
-  { t: "circle", c: "#ffd23f", s: 36, x: "97.2%", y: "22%", d: 6 },
-  { t: "plus", c: "#ff7a2f", s: 30, x: "1%", y: "45%", d: 7 },
-  { t: "ring", c: "#3d9bff", s: 38, x: "97%", y: "62%", d: 8 },
-  { t: "square", c: "#5cc24a", s: 28, x: "1.2%", y: "70%", d: 5 },
-  { t: "plus", c: "#3d9bff", s: 28, x: "97.2%", y: "40%", d: 9 },
-];
-export function Shapes({ colors, set = shapeSet }) {
+// ===== كلمة ضخمة في الخلفية تنزلق ببطء =====
+export function GiantWord({ children, color = "rgba(255,255,255,.55)", className = "" }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {set.map((sh, i) => {
-        const c = colors?.[i % colors.length] ?? sh.c;
-        return (
-          <motion.span
-            key={i}
-            className="absolute hidden sm:block"
-            style={{ left: sh.x, top: sh.y, width: sh.s, height: sh.s }}
-            animate={{ y: [0, -16, 0], rotate: [0, sh.t === "square" ? 45 : 90, 0] }}
-            transition={{ duration: sh.d, repeat: Infinity, ease: "easeInOut", delay: i * 0.4 }}
-          >
-            {sh.t === "circle" && <span className="block w-full h-full rounded-full" style={{ background: c }} />}
-            {sh.t === "ring" && <span className="block w-full h-full rounded-full border-[7px]" style={{ borderColor: c }} />}
-            {sh.t === "square" && <span className="block w-full h-full rounded-lg" style={{ background: c }} />}
-            {sh.t === "plus" && (
-              <svg viewBox="0 0 40 40" className="w-full h-full">
-                <path d="M16 3h8v13h13v8H24v13h-8V24H3v-8h13z" fill={c} />
-              </svg>
-            )}
-          </motion.span>
-        );
-      })}
+    <div aria-hidden className={`pointer-events-none absolute inset-x-0 overflow-hidden select-none ${className}`}>
+      <motion.div
+        initial={{ x: "-8%" }}
+        animate={{ x: ["-8%", "-30%", "-8%"] }}
+        transition={{ duration: 36, repeat: Infinity, ease: "easeInOut" }}
+        className="font-display whitespace-nowrap leading-none text-[clamp(8rem,26vw,24rem)]"
+        style={{ color }}
+      >
+        {children}
+      </motion.div>
     </div>
   );
 }
 
-// نجمة مسنّنة (شارة)
-export function Burst({ children, color = "#ff7a2f", text = "#fff", size = 100, className = "", style }) {
+// ===== نجمة مسنّنة (شارة) =====
+export function Burst({ children, color = "#f46844", text = "#fff", size = 100, className = "", style }) {
   return (
     <span
       className={`inline-grid place-items-center text-center font-display ${className}`}
@@ -139,30 +118,30 @@ export function Burst({ children, color = "#ff7a2f", text = "#fff", size = 100, 
   );
 }
 
-// ===== هيكل مشترك لكل شريحة (يترك مساحة للشريط العلوي والسفلي) =====
+// ===== هيكل مشترك لكل شريحة =====
 export function SlideShell({ children, className = "" }) {
   return (
     <motion.div
       variants={stagger}
       initial="hidden"
       animate="show"
-      className={`relative h-full w-full pt-[78px] pb-[92px] md:pb-[88px] px-5 md:px-14 lg:px-20 flex flex-col justify-center ${className}`}
+      className={`relative h-full w-full pt-[84px] pb-[92px] md:pb-[88px] px-5 md:px-14 lg:px-20 flex flex-col justify-center ${className}`}
     >
       {children}
     </motion.div>
   );
 }
 
-export function SlideTitle({ no, label, title, light = false, className = "" }) {
+// عنوان القسم: رقم بين قوسين + عنوان ضخم بخط Gloock وكلمة مائلة ملوّنة
+export function SlideTitle({ no, label, children, className = "" }) {
   return (
-    <motion.div variants={rise} className={`mb-4 md:mb-6 ${className}`}>
-      <p className="font-display font-semibold text-sm md:text-base tracking-widest uppercase opacity-80">
-        {no} — {label}
-      </p>
-      <h2 className={`font-display font-bold leading-none text-4xl md:text-6xl lg:text-7xl ${light ? "text-white" : "text-ink"}`}>
-        {title}
-        <span className="inline-block w-3 h-3 md:w-4 md:h-4 rounded-full bg-sun border-[3px] border-ink ml-2" />
-      </h2>
-    </motion.div>
+    <div className={`mb-4 md:mb-6 ${className}`}>
+      <motion.p variants={rise} className="text-base md:text-xl italic font-semibold mb-1 opacity-80">
+        ({no}) {label}
+      </motion.p>
+      <motion.h2 variants={rise} className="font-display leading-[0.98] text-[clamp(2.4rem,6.4vw,5.6rem)]">
+        {children}
+      </motion.h2>
+    </div>
   );
 }

@@ -10,35 +10,65 @@ import Projects from "./slides/Projects";
 import Skills from "./slides/Skills";
 import Education from "./slides/Education";
 import Contact from "./slides/Contact";
+import Loader from "./Loader";
 
 export const slides = [
-  { id: "home", label: "Home", icon: FaHome, bg: "#fff3d6", C: Home },
-  { id: "about", label: "About", icon: FaUser, bg: "#3d9bff", C: About },
-  { id: "experience", label: "Experience", icon: FaBriefcase, bg: "#ffd23f", C: Experience },
-  { id: "projects", label: "Projects", icon: FaLaptopCode, bg: "#5cc24a", C: Projects },
-  { id: "skills", label: "Skills", icon: FaCode, bg: "#ff7a2f", C: Skills },
-  { id: "education", label: "Education", icon: FaGraduationCap, bg: "#cfe7ff", C: Education },
-  { id: "contact", label: "Contact", icon: FaEnvelope, bg: "#fff3d6", C: Contact },
+  { id: "home", label: "Home", icon: FaHome, bg: "#fbfaff", C: Home },
+  { id: "about", label: "About", icon: FaUser, bg: "#a599ff", C: About },
+  { id: "experience", label: "Experience", icon: FaBriefcase, bg: "#f1eeff", C: Experience },
+  { id: "projects", label: "Projects", icon: FaLaptopCode, bg: "#fbfaff", C: Projects },
+  { id: "skills", label: "Skills", icon: FaCode, bg: "#a599ff", C: Skills },
+  { id: "education", label: "Education", icon: FaGraduationCap, bg: "#f1eeff", C: Education },
+  { id: "contact", label: "Contact", icon: FaEnvelope, bg: "#665f9c", C: Contact },
 ];
 
 const CV_URL = "/Ali-Bin-Shamlan_CV.pdf";
 const idxFromHash = (h) => Math.max(0, slides.findIndex((s) => s.id === h.replace("#", "")));
 
-const slideV = {
-  enter: (d) => ({ x: d > 0 ? "100%" : d < 0 ? "-100%" : 0 }),
-  center: { x: 0, opacity: 1 },
-  exit: (d) => ({ x: d > 0 ? "-35%" : "35%", opacity: 0.5 }),
+const COLS = ["#3a3a3a", "#665f9c", "#a599ff", "#f46844", "#a599ff", "#665f9c", "#3a3a3a"];
+const SWAP_MS = 640;
+const BOOT_KEY = "portfolio-booted";
+const wasBooted = () => {
+  try {
+    return sessionStorage.getItem(BOOT_KEY) === "1";
+  } catch {
+    return false;
+  }
 };
+
+// ستارة الانتقال: أعمدة ملوّنة تصعد وتغطي الشاشة ثم تكمل للأعلى، واسم القسم في الوسط
+function Curtain({ wipe, onEnd }) {
+  if (!wipe) return null;
+  return (
+    <div key={wipe.k} aria-hidden className="fixed inset-0 z-[60] pointer-events-none flex">
+      {COLS.map((c, i) => (
+        <motion.div
+          key={i}
+          className="h-full flex-1"
+          style={{ background: c }}
+          initial={{ y: "101%" }}
+          animate={{ y: ["101%", "0%", "0%", "-101%"] }}
+          transition={{ duration: 1.12, times: [0, 0.42, 0.58, 1], ease: "easeInOut", delay: i * 0.045 }}
+          onAnimationComplete={i === COLS.length - 1 ? onEnd : undefined}
+        />
+      ))}
+      <motion.p
+        className="absolute inset-0 grid place-items-center font-display text-white text-[clamp(3rem,12vw,10rem)] leading-none"
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: [0, 1, 1, 0], y: [30, 0, 0, -30] }}
+        transition={{ duration: 1.12, times: [0.3, 0.46, 0.56, 0.72], delay: 0.1 }}
+      >
+        {wipe.label}
+      </motion.p>
+    </div>
+  );
+}
 
 function Logo({ onClick }) {
   return (
-    <button
-      onClick={onClick}
-      aria-label="Go to home"
-      className="flex items-center gap-2.5 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] pl-1 pr-4 py-1"
-    >
-      <img src="/avatar-nav.jpg" alt="" className="w-9 h-9 rounded-full object-cover border-2 border-ink" />
-      <span className="font-display font-semibold text-ink leading-none">
+    <button onClick={onClick} aria-label="Go to home" className="flex items-center gap-2.5 rounded-full bg-white/90 backdrop-blur ring-1 ring-ink/15 pl-1 pr-4 py-1">
+      <img src="/avatar-nav.jpg" alt="" className="w-9 h-9 rounded-full object-cover" />
+      <span className="font-display text-ink leading-none text-lg">
         Ali<span className="text-coral">.</span>
         <span className="hidden sm:inline"> Bin Shamlan</span>
       </span>
@@ -49,21 +79,40 @@ function Logo({ onClick }) {
 export default function Deck() {
   const location = useLocation();
   const initial = idxFromHash(location.hash);
-  const [[index, dir], setPage] = useState([initial, 0]);
+  const [index, setIndex] = useState(initial); // القسم المختار (للتنقل)
+  const [shown, setShown] = useState(initial); // القسم المعروض فعلاً (يتبدّل خلف الستارة)
+  const [wipe, setWipe] = useState(null);
+  const [booted, setBooted] = useState(wasBooted);
+  const [ready, setReady] = useState(wasBooted);
   const indexRef = useRef(initial);
   const busy = useRef(false);
 
-  const go = useCallback((to) => {
-    if (busy.current || to < 0 || to >= slides.length || to === indexRef.current) return;
-    busy.current = true;
-    setTimeout(() => (busy.current = false), 850);
-    setPage([to, to > indexRef.current ? 1 : -1]);
-    indexRef.current = to;
+  const go = useCallback(
+    (to) => {
+      if (!booted || busy.current || to < 0 || to >= slides.length || to === indexRef.current) return;
+      busy.current = true;
+      indexRef.current = to;
+      setIndex(to);
+      setWipe({ k: Date.now(), label: slides[to].label });
+      setTimeout(() => setShown(to), SWAP_MS);
+      setTimeout(() => (busy.current = false), 1250);
+    },
+    [booted]
+  );
+
+  const finishBoot = useCallback(() => {
+    setReady(true); // يظهر المجسّم في الهيرو مع رفع الستارة
+    setTimeout(() => setBooted(true), 900);
+    try {
+      sessionStorage.setItem(BOOT_KEY, "1");
+    } catch {
+      /* لا مشكلة */
+    }
   }, []);
 
   useEffect(() => {
-    window.history.replaceState(null, "", `/#${slides[index].id}`);
-  }, [index]);
+    window.history.replaceState(null, "", `/#${slides[shown].id}`);
+  }, [shown]);
 
   // العجلة والكيبورد واللمس
   useEffect(() => {
@@ -105,44 +154,32 @@ export default function Deck() {
     };
   }, [go]);
 
-  const cur = slides[index];
+  const cur = slides[shown];
   const Current = cur.C;
   const pad = (n) => String(n).padStart(2, "0");
+  const darkBg = cur.id === "contact";
 
   return (
-    <DeckContext.Provider value={{ go, index }}>
-      <div className="fixed inset-0 overflow-hidden" style={{ background: cur.bg }}>
-        <AnimatePresence initial={false} custom={dir}>
-          <motion.section
-            key={cur.id}
-            id={cur.id}
-            custom={dir}
-            variants={slideV}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ type: "spring", stiffness: 90, damping: 21, mass: 0.9 }}
-            className="absolute inset-0 text-ink"
-            style={{ background: cur.bg }}
-          >
-            <Current />
-          </motion.section>
-        </AnimatePresence>
+    <DeckContext.Provider value={{ go, index: shown, ready }}>
+      <div className="fixed inset-0 overflow-hidden" style={{ background: cur.bg, color: darkBg ? "#fff" : "#3a3a3a" }}>
+        <section key={cur.id} id={cur.id} className="absolute inset-0">
+          <Current />
+        </section>
+
+        <Curtain wipe={wipe} onEnd={() => setWipe(null)} />
 
         {/* الشريط العلوي */}
         <header className="fixed top-3 md:top-4 inset-x-3 md:inset-x-6 z-50 flex items-center justify-between gap-3">
           <Logo onClick={() => go(0)} />
-          <nav aria-label="Main" className="hidden md:flex items-center gap-1 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] p-1">
+          <nav aria-label="Main" className="hidden md:flex items-center gap-0.5 rounded-full bg-white/90 backdrop-blur ring-1 ring-ink/15 p-1">
             {slides.map((s, i) => (
               <button
                 key={s.id}
                 onClick={() => go(i)}
                 aria-current={i === index ? "page" : undefined}
-                className={`relative px-4 py-1.5 rounded-full font-display font-semibold text-[15px] transition-colors ${i === index ? "text-white" : "text-ink/70 hover:text-ink"}`}
+                className={`relative px-4 py-1.5 rounded-full text-[15px] font-semibold transition-colors ${i === index ? "text-white" : "text-ink/70 hover:text-ink"}`}
               >
-                {i === index && (
-                  <motion.span layoutId="nav-pill" transition={{ type: "spring", stiffness: 380, damping: 30 }} className="absolute inset-0 rounded-full bg-coral" />
-                )}
+                {i === index && <motion.span layoutId="nav-pill" transition={{ type: "spring", stiffness: 380, damping: 30 }} className="absolute inset-0 rounded-full bg-ink" />}
                 <span className="relative">{s.label}</span>
               </button>
             ))}
@@ -151,7 +188,7 @@ export default function Deck() {
             href={CV_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-sun border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] px-4 py-2 font-display font-semibold text-sm md:text-base text-ink active:translate-y-1 transition"
+            className="inline-flex items-center gap-2 rounded-full bg-coral text-white px-4 py-2 text-sm md:text-base font-semibold hover:bg-ink transition-colors"
           >
             <FaDownload size={12} /> CV
           </a>
@@ -159,12 +196,12 @@ export default function Deck() {
 
         {/* عدّاد وأسهم (سطح المكتب) */}
         <div className="hidden md:flex fixed bottom-5 inset-x-8 z-40 items-end justify-between pointer-events-none">
-          <div className="font-display font-bold text-ink leading-none">
+          <div className="font-display leading-none" style={{ color: darkBg ? "#fff" : "#3a3a3a" }}>
             <span className="text-5xl">{pad(index + 1)}</span>
             <span className="text-xl opacity-60"> / {pad(slides.length)}</span>
           </div>
-          <div className="flex items-center gap-4 pointer-events-auto">
-            <span className="font-display font-semibold text-sm text-ink/70 bg-white/70 rounded-full px-3 py-1">scroll · swipe · ← →</span>
+          <div className="flex items-center gap-3 pointer-events-auto">
+            <span className="italic font-semibold text-sm opacity-70 mr-1">scroll · swipe · ← →</span>
             {[
               { d: -1, icon: FaArrowLeft, label: "Previous" },
               { d: 1, icon: FaArrowRight, label: "Next" },
@@ -174,7 +211,7 @@ export default function Deck() {
                 onClick={() => go(index + d)}
                 aria-label={label}
                 disabled={index + d < 0 || index + d >= slides.length}
-                className="grid place-items-center w-12 h-12 rounded-full bg-white border-[3px] border-ink shadow-[0_5px_0_#1f3a5f] text-ink disabled:opacity-35 active:translate-y-1 transition"
+                className="grid place-items-center w-12 h-12 rounded-full bg-white text-ink ring-1 ring-ink/15 hover:bg-lilac disabled:opacity-35 transition-colors"
               >
                 <Icon />
               </button>
@@ -183,19 +220,16 @@ export default function Deck() {
         </div>
 
         {/* شريط سفلي (الجوال) */}
-        <nav aria-label="Sections" className="md:hidden fixed bottom-3 inset-x-3 z-50 rounded-2xl bg-white border-[3px] border-ink shadow-[0_5px_0_#1f3a5f]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-          <ul className="grid grid-cols-7">
+        <nav aria-label="Sections" className="md:hidden fixed bottom-3 inset-x-3 z-50 rounded-full bg-white/95 backdrop-blur ring-1 ring-ink/15" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+          <ul className="grid grid-cols-7 px-1">
             {slides.map((s, i) => {
               const Icon = s.icon;
               const on = i === index;
               return (
                 <li key={s.id}>
-                  <button onClick={() => go(i)} aria-label={s.label} aria-current={on ? "page" : undefined} className="w-full grid place-items-center py-2.5">
-                    <motion.span
-                      animate={{ y: on ? -8 : 0, scale: on ? 1.12 : 1 }}
-                      className={`grid place-items-center w-9 h-9 rounded-xl ${on ? "bg-coral text-white shadow-[0_4px_0_#a8420a]" : "text-ink/55"}`}
-                    >
-                      <Icon size={15} />
+                  <button onClick={() => go(i)} aria-label={s.label} aria-current={on ? "page" : undefined} className="w-full grid place-items-center py-2">
+                    <motion.span animate={{ scale: on ? 1.1 : 1 }} className={`grid place-items-center w-9 h-9 rounded-full ${on ? "bg-ink text-white" : "text-ink/55"}`}>
+                      <Icon size={14} />
                     </motion.span>
                   </button>
                 </li>
@@ -203,6 +237,8 @@ export default function Deck() {
             })}
           </ul>
         </nav>
+
+        <AnimatePresence>{!booted && <Loader onDone={finishBoot} />}</AnimatePresence>
       </div>
     </DeckContext.Provider>
   );

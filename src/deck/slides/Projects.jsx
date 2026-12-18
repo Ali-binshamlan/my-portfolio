@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { FaArrowLeft, FaArrowRight, FaRocket, FaExternalLinkAlt } from "react-icons/fa";
 import { projects } from "../../components/MyProjectsData";
-import { SlideShell, SlideTitle, Sticker, Chip, rise, Shapes } from "../ui";
+import { SlideShell, SlideTitle, GiantWord, Chip, rise } from "../ui";
 
-const TINTS = ["#d6ecff", "#ffe6c9", "#dcf6c8", "#ffd9d9", "#fff0b3", "#e5dcff", "#c9f1ea", "#ffe0f0", "#e0f0b8", "#d4e4ff"];
+const TINTS = ["#a599ff", "#f7c9bb", "#d9d4ff", "#cfc8ff", "#f5b9a8", "#b9b0ff", "#e5e1ff", "#f9d5c9", "#c3bbff", "#dcd7ff"];
 const n = projects.length;
 
 export default function Projects() {
@@ -59,12 +59,14 @@ export default function Projects() {
 
   return (
     <>
-      <Shapes colors={["#ffd23f", "#ffffff", "#ff7a2f", "#3d9bff", "#ffffff"]} />
+      <GiantWord className="top-[26%]" color="rgba(165,153,255,.16)">Projects · Projects</GiantWord>
       <SlideShell className="!px-0">
         <div className="max-w-7xl mx-auto w-full px-5 md:px-14 lg:px-20">
           <div className="flex items-end justify-between gap-4">
-            <SlideTitle no="04" label="Projects" title="Featured Projects" light />
-            <motion.p variants={rise} className="hidden sm:block font-display font-bold text-3xl mb-6 text-ink">
+            <SlideTitle no="04" label="Projects">
+              Featured <em className="text-lilac">projects</em>
+            </SlideTitle>
+            <motion.p variants={rise} className="hidden sm:block font-display text-4xl mb-6 text-ink">
               {String(active + 1).padStart(2, "0")}
               <span className="text-lg opacity-60"> / {String(n).padStart(2, "0")}</span>
             </motion.p>
@@ -91,29 +93,29 @@ export default function Projects() {
                   type="button"
                   onClick={() => (on ? navigate(pr.detailsUrl) : move(i - active))}
                   aria-label={pr.title}
-                  animate={{ scale: on ? 1 : 0.86, opacity: on ? 1 : 0.75, y: on ? -6 : 0 }}
+                  animate={{ scale: on ? 1 : 0.86, opacity: on ? 1 : 0.7, y: on ? -6 : 0 }}
                   transition={{ type: "spring", stiffness: 200, damping: 20 }}
                   style={{ width: W }}
                   className="shrink-0 text-left"
                 >
-                  <Sticker className="overflow-hidden" shadow={on ? 9 : 5}>
-                    <div className="relative overflow-hidden border-b-[3px] border-ink" style={{ height: W * 0.6, background: TINTS[i % TINTS.length] }}>
+                  <div className="overflow-hidden rounded-[2rem] bg-white ring-1 ring-ink/10" style={{ boxShadow: on ? "0 22px 40px -18px rgba(102,95,156,.55)" : "none" }}>
+                    <div className="relative overflow-hidden" style={{ height: W * 0.6, background: TINTS[i % TINTS.length] }}>
                       <img
                         src={pr.screenshots?.[0] || pr.image}
                         alt=""
                         loading="lazy"
                         draggable={false}
-                        className="absolute left-1/2 top-[10%] w-[84%] h-[96%] -translate-x-1/2 object-cover object-top rounded-t-lg border-[3px] border-b-0 border-ink"
+                        className="absolute left-1/2 top-[10%] w-[84%] h-[96%] -translate-x-1/2 object-cover object-top rounded-t-xl ring-1 ring-ink/20"
                       />
-                      <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-ink text-white font-display font-semibold text-xs">
-                        LEVEL {String(i + 1).padStart(2, "0")}
+                      <span className="absolute top-3 left-3 px-3 py-0.5 rounded-full bg-ink text-white italic font-semibold text-xs">
+                        {String(i + 1).padStart(2, "0")}
                       </span>
                     </div>
-                    <div className="px-4 py-3">
-                      <p className="font-display font-bold text-lg md:text-xl leading-tight truncate">{pr.title.split("(")[0].trim()}</p>
-                      <p className="text-xs md:text-sm font-bold text-coral truncate">{pr.category}</p>
+                    <div className="px-5 py-3.5">
+                      <p className="font-display text-xl md:text-2xl leading-tight truncate">{pr.title.split("(")[0].trim()}</p>
+                      <p className="italic font-semibold text-sm md:text-base text-coral truncate">{pr.category}</p>
                     </div>
-                  </Sticker>
+                  </div>
                 </motion.button>
               );
             })}
@@ -131,10 +133,10 @@ export default function Projects() {
               transition={{ duration: 0.3 }}
               className="text-center"
             >
-              <p className="font-semibold text-sm md:text-lg text-ink leading-snug line-clamp-3 md:line-clamp-2 max-w-3xl mx-auto">{short}</p>
+              <p className="text-sm md:text-lg text-ink/85 leading-snug line-clamp-3 md:line-clamp-2 max-w-3xl mx-auto">{short}</p>
               <div className="flex flex-wrap justify-center gap-1.5 md:gap-2 mt-2 md:mt-3">
                 {p.technologies?.slice(0, mobile ? 4 : 6).map((t) => (
-                  <Chip key={t} color="#fff8e6">
+                  <Chip key={t}>
                     {t}
                   </Chip>
                 ))}
@@ -143,7 +145,7 @@ export default function Projects() {
                 <button
                   onClick={() => move(-1)}
                   aria-label="Previous project"
-                  className="grid place-items-center w-11 h-11 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] active:translate-y-1 transition"
+                  className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-ink/20 hover:bg-lilac transition-colors"
                 >
                   <FaArrowLeft size={13} />
                 </button>
@@ -152,7 +154,7 @@ export default function Projects() {
                     href={p.demo}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-coral text-white font-display font-semibold shadow-[0_5px_0_#a8420a] active:translate-y-1 transition"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-coral text-white font-semibold text-base md:text-lg hover:bg-ink transition-colors"
                   >
                     <FaRocket size={13} /> Live Demo
                   </a>
@@ -160,7 +162,7 @@ export default function Projects() {
                 {p.detailsUrl && (
                   <button
                     onClick={() => navigate(p.detailsUrl)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border-[3px] border-ink text-ink font-display font-semibold shadow-[0_5px_0_#1f3a5f] active:translate-y-1 transition"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-ink text-white font-semibold text-base md:text-lg hover:bg-deep transition-colors"
                   >
                     Details <FaExternalLinkAlt size={11} />
                   </button>
@@ -168,7 +170,7 @@ export default function Projects() {
                 <button
                   onClick={() => move(1)}
                   aria-label="Next project"
-                  className="grid place-items-center w-11 h-11 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] active:translate-y-1 transition"
+                  className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-ink/20 hover:bg-lilac transition-colors"
                 >
                   <FaArrowRight size={13} />
                 </button>

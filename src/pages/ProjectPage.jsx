@@ -3,9 +3,19 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaArrowLeft, FaArrowRight, FaRocket, FaPlayCircle, FaCheck, FaPuzzlePiece, FaCode, FaTimes, FaExpand } from "react-icons/fa";
 import { projects } from "../components/MyProjectsData";
-import { Sticker, Chip, rise, stagger, Shapes } from "../deck/ui";
+import { Chip, rise } from "../deck/ui";
 
-const TINTS = ["#d6ecff", "#ffe6c9", "#dcf6c8", "#ffd9d9", "#fff0b3", "#e5dcff", "#c9f1ea", "#ffe0f0", "#e0f0b8", "#d4e4ff"];
+const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } } };
+const Shapes = () => null;
+function Sticker({ children, className = "", color = "#fff" }) {
+  return (
+    <div className={`rounded-[1.75rem] ring-1 ring-ink/10 ${className}`} style={{ background: color }}>
+      {children}
+    </div>
+  );
+}
+
+const TINTS = ["#ece8ff", "#fde3da", "#e5e1ff", "#f1eeff", "#fbe0d6", "#ddd8ff", "#f1eeff", "#fde3da", "#e5e1ff", "#ece8ff"];
 const hostOf = (url, fb) => {
   try {
     return new URL(url).host;
@@ -26,20 +36,20 @@ function Lightbox({ images, index, onClose, onMove }) {
   }, [onClose, onMove]);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] bg-ink/85 backdrop-blur-sm grid place-items-center p-4" onClick={onClose}>
-      <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 grid place-items-center w-11 h-11 rounded-full bg-white border-[3px] border-ink">
+      <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-ink/20">
         <FaTimes />
       </button>
       {images.length > 1 && (
         <>
-          <button onClick={(e) => { e.stopPropagation(); onMove(-1); }} aria-label="Previous" className="absolute left-3 md:left-8 grid place-items-center w-12 h-12 rounded-full bg-white border-[3px] border-ink">
+          <button onClick={(e) => { e.stopPropagation(); onMove(-1); }} aria-label="Previous" className="absolute left-3 md:left-8 grid place-items-center w-12 h-12 rounded-full bg-white ring-1 ring-ink/20">
             <FaArrowLeft />
           </button>
-          <button onClick={(e) => { e.stopPropagation(); onMove(1); }} aria-label="Next" className="absolute right-3 md:right-8 grid place-items-center w-12 h-12 rounded-full bg-white border-[3px] border-ink">
+          <button onClick={(e) => { e.stopPropagation(); onMove(1); }} aria-label="Next" className="absolute right-3 md:right-8 grid place-items-center w-12 h-12 rounded-full bg-white ring-1 ring-ink/20">
             <FaArrowRight />
           </button>
         </>
       )}
-      <motion.img key={index} initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} src={images[index]} alt="" onClick={(e) => e.stopPropagation()} className="max-h-[88vh] max-w-[92vw] rounded-xl border-[3px] border-ink object-contain bg-white" />
+      <motion.img key={index} initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} src={images[index]} alt="" onClick={(e) => e.stopPropagation()} className="max-h-[88vh] max-w-[92vw] rounded-xl ring-1 ring-ink/20 object-contain bg-white" />
     </motion.div>
   );
 }
@@ -74,7 +84,7 @@ function Gallery({ images, host, onOpen }) {
           <span className="w-3 h-3 rounded-full bg-[#27c93f]" />
           <span className="ml-2 flex-1 truncate rounded bg-white/15 px-2 text-[11px] leading-5 text-white/80 font-mono">{host}</span>
         </div>
-        <button type="button" onClick={() => onOpen(i)} aria-label="Open screenshot full screen" className="group relative block w-full aspect-[16/10] max-h-[48vh] lg:max-h-[56vh] overflow-hidden bg-sky">
+        <button type="button" onClick={() => onOpen(i)} aria-label="Open screenshot full screen" className="group relative block w-full aspect-[16/10] max-h-[48vh] lg:max-h-[56vh] overflow-hidden bg-mist">
           <AnimatePresence initial={false}>
             <motion.img
               key={i}
@@ -88,22 +98,22 @@ function Gallery({ images, host, onOpen }) {
               className={`absolute inset-0 w-full h-full object-cover object-top ${tall[i] ? "animate-[screen-scroll_14s_ease-in-out_infinite_alternate]" : ""}`}
             />
           </AnimatePresence>
-          <span className="absolute bottom-3 right-3 grid place-items-center w-9 h-9 rounded-full bg-white border-2 border-ink opacity-0 group-hover:opacity-100 transition">
+          <span className="absolute bottom-3 right-3 grid place-items-center w-9 h-9 rounded-full bg-white ring-1 ring-ink/20 opacity-0 group-hover:opacity-100 transition">
             <FaExpand size={12} />
           </span>
         </button>
       </Sticker>
       {n > 1 && (
         <div className="flex items-center justify-center gap-3 mt-5">
-          <button onClick={() => setI((x) => (x - 1 + n) % n)} aria-label="Previous screenshot" className="grid place-items-center w-10 h-10 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] active:translate-y-1 transition">
+          <button onClick={() => setI((x) => (x - 1 + n) % n)} aria-label="Previous screenshot" className="grid place-items-center w-10 h-10 rounded-full bg-white ring-1 ring-ink/20 active:translate-y-1 transition">
             <FaArrowLeft size={12} />
           </button>
           <div className="flex gap-2">
             {images.map((_, k) => (
-              <button key={k} onClick={() => setI(k)} aria-label={`Screenshot ${k + 1}`} className={`h-3 rounded-full border-2 border-ink transition-all ${k === i ? "w-8 bg-coral" : "w-3 bg-white"}`} />
+              <button key={k} onClick={() => setI(k)} aria-label={`Screenshot ${k + 1}`} className={`h-3 rounded-full ring-1 ring-ink/20 transition-all ${k === i ? "w-8 bg-coral" : "w-3 bg-white"}`} />
             ))}
           </div>
-          <button onClick={() => setI((x) => (x + 1) % n)} aria-label="Next screenshot" className="grid place-items-center w-10 h-10 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] active:translate-y-1 transition">
+          <button onClick={() => setI((x) => (x + 1) % n)} aria-label="Next screenshot" className="grid place-items-center w-10 h-10 rounded-full bg-white ring-1 ring-ink/20 active:translate-y-1 transition">
             <FaArrowRight size={12} />
           </button>
         </div>
@@ -135,10 +145,10 @@ export default function ProjectPage() {
 
   if (!project) {
     return (
-      <div className="fixed inset-0 grid place-items-center bg-cream text-center px-6">
+      <div className="fixed inset-0 grid place-items-center bg-paper text-center px-6">
         <div>
-          <p className="font-display font-bold text-3xl mb-4">404 · project not found</p>
-          <button onClick={back} className="px-6 py-3 rounded-full bg-coral text-white font-display font-semibold shadow-[0_5px_0_#a8420a]">
+          <p className="font-display text-3xl mb-4">404 · project not found</p>
+          <button onClick={back} className="px-6 py-3 rounded-full bg-coral text-white font-semibold">
             Back to projects
           </button>
         </div>
@@ -158,12 +168,12 @@ export default function ProjectPage() {
 
       {/* الشريط العلوي */}
       <header className="fixed top-3 md:top-4 inset-x-3 md:inset-x-6 z-40 flex items-center justify-between gap-3">
-        <button onClick={back} className="inline-flex items-center gap-2 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] px-4 py-2 font-display font-semibold">
+        <button onClick={back} className="inline-flex items-center gap-2 rounded-full bg-white ring-1 ring-ink/20 px-4 py-2 font-semibold">
           <FaArrowLeft size={12} /> <span className="hidden sm:inline">All projects</span>
           <span className="sm:hidden">Back</span>
         </button>
         <div className="flex items-center gap-2 md:gap-3">
-          <span className="font-display font-bold text-lg md:text-2xl mr-1">
+          <span className="font-display text-lg md:text-2xl mr-1">
             {String(idx + 1).padStart(2, "0")}
             <span className="text-sm opacity-60"> / {String(projects.length).padStart(2, "0")}</span>
           </span>
@@ -171,7 +181,7 @@ export default function ProjectPage() {
             { p: prev, icon: FaArrowLeft, label: "Previous project" },
             { p: next, icon: FaArrowRight, label: "Next project" },
           ].map(({ p, icon: Icon, label }) => (
-            <button key={label} onClick={() => navigate(p.detailsUrl)} aria-label={`${label}: ${p.title}`} title={p.title} className="grid place-items-center w-11 h-11 rounded-full bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] active:translate-y-1 transition">
+            <button key={label} onClick={() => navigate(p.detailsUrl)} aria-label={`${label}: ${p.title}`} title={p.title} className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-ink/20 active:translate-y-1 transition">
               <Icon size={13} />
             </button>
           ))}
@@ -189,13 +199,13 @@ export default function ProjectPage() {
           <div className="order-2 lg:order-1">
             <motion.div variants={rise} className="flex items-center gap-3 mb-2">
               {project.image && (
-                <span className="grid place-items-center w-12 h-12 rounded-2xl bg-white border-[3px] border-ink shadow-[0_4px_0_#1f3a5f] p-1.5">
+                <span className="grid place-items-center w-12 h-12 rounded-2xl bg-white ring-1 ring-ink/20 p-1.5">
                   <img src={project.image} alt="" className="max-w-full max-h-full object-contain" />
                 </span>
               )}
-              {project.category && <Chip color="#5cc24a">{project.category}</Chip>}
+              {project.category && <Chip>{project.category}</Chip>}
             </motion.div>
-            <motion.h1 variants={rise} className="font-display font-bold leading-[0.95] text-[clamp(2.6rem,7vw,5.5rem)]">
+            <motion.h1 variants={rise} className="font-display leading-[0.95] text-[clamp(2.6rem,7vw,5.5rem)]">
               {project.title}
             </motion.h1>
             <motion.p variants={rise} className="mt-3 text-[15px] md:text-lg font-semibold text-ink/85 leading-relaxed max-w-xl">
@@ -204,12 +214,12 @@ export default function ProjectPage() {
 
             <motion.div variants={rise} className="flex flex-wrap gap-3 mt-4">
               {project.demo && (
-                <a href={project.demo} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-coral text-white font-display font-semibold text-lg shadow-[0_6px_0_#a8420a] active:translate-y-1 transition">
+                <a href={project.demo} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-coral text-white font-semibold text-lg active:translate-y-1 transition">
                   <FaRocket /> Live Demo
                 </a>
               )}
               {project.ved && (
-                <a href={project.ved} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border-[3px] border-ink text-ink font-display font-semibold text-lg shadow-[0_6px_0_#1f3a5f] active:translate-y-1 transition">
+                <a href={project.ved} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white ring-1 ring-ink/20 text-ink font-semibold text-lg active:translate-y-1 transition">
                   <FaPlayCircle /> How It Works
                 </a>
               )}
@@ -225,20 +235,20 @@ export default function ProjectPage() {
                       key={id}
                       onClick={() => setTab(id)}
                       aria-pressed={tab === id}
-                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border-[3px] border-ink font-display font-semibold text-sm md:text-base transition ${tab === id ? "bg-ink text-white" : "bg-white shadow-[0_4px_0_#1f3a5f]"}`}
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ring-1 ring-ink/20 font-semibold text-sm md:text-base transition ${tab === id ? "bg-ink text-white" : "bg-white"}`}
                     >
                       <Icon size={13} /> {label}
                     </button>
                   ))}
               </div>
-              <Sticker className="p-4 md:p-5 min-h-[150px]" color="#fff8e6" shadow={7}>
+              <Sticker className="p-4 md:p-5 min-h-[150px]" color="#fff">
                 <AnimatePresence mode="wait">
                   <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                     {list ? (
                       <ol className="space-y-1.5">
                         {list.map((it, k) => (
                           <li key={k} className="flex gap-2.5 text-[13px] md:text-[15px] font-semibold text-ink/90">
-                            <span className="shrink-0 grid place-items-center w-6 h-6 rounded-md bg-sun border-2 border-ink font-display font-bold text-xs">{k + 1}</span>
+                            <span className="shrink-0 grid place-items-center w-6 h-6 rounded-md bg-lilac ring-1 ring-ink/20 font-display text-xs">{k + 1}</span>
                             {it}
                           </li>
                         ))}
