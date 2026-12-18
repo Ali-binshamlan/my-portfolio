@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { FaHtml5, FaCss3Alt, FaJs, FaReact, FaBootstrap, FaGitAlt, FaGithub } from "react-icons/fa";
-import { SiTypescript, SiRedux, SiNextdotjs, SiTailwindcss, SiAxios, SiApollographql } from "react-icons/si";
-import { MdDesignServices, MdSpeed } from "react-icons/md";
-import { VscVscode } from "react-icons/vsc";
 import { Sheet, SheetTitle, fade } from "../ui";
-
-const icons = {
-  JavaScript: FaJs, TypeScript: SiTypescript, HTML5: FaHtml5, CSS3: FaCss3Alt, "Next.js": SiNextdotjs, "React.js": FaReact,
-  "Tailwind CSS": SiTailwindcss, "Bootstrap 5": FaBootstrap, Redux: SiRedux, "REST APIs": SiApollographql, Axios: SiAxios,
-  Git: FaGitAlt, GitHub: FaGithub, "VS Code": VscVscode, "Responsive Web Design": MdDesignServices, "Performance Optimization": MdSpeed,
-};
 
 const groups = [
   { title: "Languages", items: ["JavaScript", "TypeScript", "HTML5", "CSS3"] },
@@ -26,47 +16,34 @@ export default function Skills() {
   const [auto, setAuto] = useState(true);
   useEffect(() => {
     if (!auto) return;
-    const id = setInterval(() => setOn((t) => (t + 1) % groups.length), 3200);
+    const id = setInterval(() => setOn((t) => (t + 1) % groups.length), 3000);
     return () => clearInterval(id);
   }, [auto]);
 
   return (
     <Sheet>
-      <div className="max-w-[1400px] mx-auto w-full">
+      <div className="max-w-[1200px] mx-auto w-full">
         <SheetTitle>Skills</SheetTitle>
-        {/* جدول: عمود لكل فئة، والعمود النشط يُظلَّل ويتنقل تلقائياً */}
-        <motion.div variants={fade} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 border-t-2 border-l-2 border-ink" onMouseLeave={() => setAuto(true)}>
-          {groups.map((g, i) => {
-            const act = i === on;
-            return (
-              <button
-                key={g.title}
-                onClick={() => {
-                  setOn(i);
-                  setAuto(false);
-                }}
-                onMouseEnter={() => {
-                  setOn(i);
-                  setAuto(false);
-                }}
-                aria-pressed={act}
-                className={`text-left p-3 md:p-5 border-r-2 border-b-2 border-ink transition-colors ${act ? "bg-ink text-white" : "hover:bg-ink/5"}`}
-              >
-                <h3 className="font-display text-2xl md:text-3xl leading-[0.95] min-h-[2.3em]">{g.title}</h3>
-                <ul className="mt-2 md:mt-3 space-y-1 md:space-y-1.5">
-                  {g.items.map((s) => {
-                    const I = icons[s];
-                    return (
-                      <li key={s} className="flex items-center gap-2 text-sm md:text-base leading-tight">
-                        {I ? <I className="shrink-0" size={15} /> : <span className="w-[15px] shrink-0 text-center">·</span>}
-                        {s}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </button>
-            );
-          })}
+        {/* المجموعة النشطة واضحة والباقي هادئ، وتتنقل تلقائياً */}
+        <motion.div variants={fade} className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-5 md:gap-x-14 md:gap-y-10" onMouseLeave={() => setAuto(true)}>
+          {groups.map((g, i) => (
+            <button
+              key={g.title}
+              onMouseEnter={() => {
+                setOn(i);
+                setAuto(false);
+              }}
+              onClick={() => {
+                setOn(i);
+                setAuto(false);
+              }}
+              aria-pressed={i === on}
+              className={`text-left transition-opacity duration-500 ${i === on ? "opacity-100" : "opacity-40"}`}
+            >
+              <h3 className={`text-lg md:text-2xl font-semibold pb-2 mb-2 border-b-2 transition-colors duration-500 ${i === on ? "border-accent" : "border-line"}`}>{g.title}</h3>
+              <p className="text-sm md:text-lg leading-relaxed">{g.items.join(", ")}</p>
+            </button>
+          ))}
         </motion.div>
       </div>
     </Sheet>

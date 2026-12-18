@@ -1,71 +1,39 @@
 @import "tailwindcss";
-@import "@fontsource/big-shoulders-display/700";
-@import "@fontsource/big-shoulders-display/800";
 @import "@fontsource/ibm-plex-sans/400";
 @import "@fontsource/ibm-plex-sans/500";
 @import "@fontsource/ibm-plex-sans/600";
-@import "@fontsource/ibm-plex-mono/400";
-@import "@fontsource/ibm-plex-mono/500";
 
 @theme {
-  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  /* لوحة المخططات الهندسية */
-  --color-blueprint: #1646b8;
-  --color-ink: #0e2a63;
-  --color-vellum: #f6f8fc;
-  --color-sky: #a9c3ff;
-  --color-grid: #d9e2f3;
-  --color-signal: #ff5a1f;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  /* لوحة هادئة: أبيض نظيف + أزرق واحد */
+  --color-ink: #1b2433;
+  --color-accent: #2f5be8;
+  --color-soft: #f2f5fc;
+  --color-paper: #fbfcfe;
+  --color-line: #e3e8f2;
   /* أسماء قديمة تستخدمها صفحة المشروع */
-  --color-coral: #ff5a1f;
-  --color-lilac: #a9c3ff;
-  --color-deep: #1646b8;
-  --color-mist: #eaf0fb;
-  --color-paper: #f6f8fc;
+  --color-coral: #2f5be8;
+  --color-lilac: #dbe5ff;
+  --color-deep: #2f5be8;
+  --color-mist: #f2f5fc;
+  --color-blueprint: #2f5be8;
 }
 
 /* موقع بصفحة واحدة: لا تمرير */
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: #1646b8;
-  color: #0e2a63;
+  background: #fbfcfe;
+  color: #1b2433;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
 }
-.font-display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.005em; }
-.font-mono { font-family: var(--font-mono); }
-::selection { background: #ff5a1f; color: #fff; }
-:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 3px; }
-
-/* ورق المخططات: شبكة صغيرة وكبيرة */
-.grid-blue {
-  background-color: #1646b8;
-  background-image:
-    linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px),
-    linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px);
-  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
-}
-.grid-paper {
-  background-color: #f6f8fc;
-  background-image:
-    linear-gradient(rgba(22,70,184,.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22,70,184,.06) 1px, transparent 1px),
-    linear-gradient(rgba(22,70,184,.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22,70,184,.12) 1px, transparent 1px);
-  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
-}
+.font-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.03em; }
+::selection { background: #2f5be8; color: #fff; }
+:focus-visible { outline: 3px solid #2f5be8; outline-offset: 3px; }
 
 @keyframes screen-scroll {
   0%, 8% { object-position: 50% 0%; }
   92%, 100% { object-position: 50% 100%; }
-}
-@keyframes blink { 50% { opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto !important; }
 }

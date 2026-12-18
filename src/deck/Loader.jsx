@@ -38,20 +38,10 @@ export default function Loader({ onDone }) {
 
   const pct = Math.round(shown);
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] grid-blue text-white overflow-hidden"
-      initial={{ clipPath: "inset(0% 0% 0% 0%)" }}
-      exit={{ clipPath: "inset(0% 0% 0% 100%)" }}
-      transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
-      role="status"
-      aria-label="Loading"
-    >
-      <p className="absolute top-6 left-6 md:left-12 font-display text-2xl md:text-3xl">Ali Bin Shamlan</p>
-      <p className="absolute top-7 right-6 md:right-12 font-mono text-sm opacity-70">Sheet 1 of 7</p>
-
+    <motion.div className="fixed inset-0 z-[100] bg-paper text-ink overflow-hidden" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: "easeInOut" }} role="status" aria-label="Loading">
       <div className="absolute inset-0 grid place-items-center">
-        <div className="relative h-[min(56vh,500px)] aspect-[0.78] border-2 border-white/80 bg-white/10">
-          <span aria-hidden className="absolute inset-0 text-white"><span className="absolute w-4 h-4 -top-1 -left-1 border-t-2 border-l-2" /><span className="absolute w-4 h-4 -top-1 -right-1 border-t-2 border-r-2" /><span className="absolute w-4 h-4 -bottom-1 -left-1 border-b-2 border-l-2" /><span className="absolute w-4 h-4 -bottom-1 -right-1 border-b-2 border-r-2" /></span>
+        <div className="relative h-[min(54vh,480px)] aspect-[0.9]">
+          <div className="absolute inset-[6%] rounded-full bg-soft" />
           <SceneBoundary>
             <Suspense fallback={null}>
               <LoaderScene onProgress={onProgress} />
@@ -59,18 +49,11 @@ export default function Loader({ onDone }) {
           </SceneBoundary>
         </div>
       </div>
-
-      <div className="absolute bottom-7 md:bottom-10 inset-x-6 md:inset-x-12 flex items-end justify-between gap-6">
-        <div className="flex-1 max-w-sm">
-          <p className="font-mono text-sm md:text-base mb-2 opacity-80">Preparing the workspace</p>
-          <div className="relative h-3 border-2 border-white">
-            <div className="absolute inset-y-0 left-0 bg-signal" style={{ width: `${pct}%` }} />
-          </div>
+      <div className="absolute bottom-10 md:bottom-14 inset-x-0 flex flex-col items-center gap-3">
+        <div className="w-48 md:w-64 h-1 rounded-full bg-line overflow-hidden">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
         </div>
-        <p className="font-display leading-none text-[clamp(4rem,12vw,9rem)] tabular-nums">
-          {pct}
-          <span className="text-[0.38em] align-top">%</span>
-        </p>
+        <p className="text-sm text-ink/55 tabular-nums">{pct}%</p>
       </div>
     </motion.div>
   );

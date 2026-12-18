@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { projects } from "../../components/MyProjectsData";
-import { Sheet, fade, Crop, SheetTitle } from "../ui";
+import { Sheet, SheetTitle, fade } from "../ui";
 
 const n = projects.length;
 const AUTO_MS = 5200;
@@ -12,12 +12,10 @@ export default function Projects() {
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const stamp = useRef(0);
 
-  // تشغيل تلقائي: ينتقل بين المشاريع ويتوقف عند تفاعل الزائر
+  // تشغيل تلقائي يتوقف عند تفاعل الزائر
   useEffect(() => {
     if (paused) return;
-    stamp.current = Date.now();
     const id = setTimeout(() => setActive((a) => (a + 1) % n), AUTO_MS);
     return () => clearTimeout(id);
   }, [active, paused]);
@@ -26,12 +24,8 @@ export default function Projects() {
     setPaused(true);
     setActive((a) => (a + d + n) % n);
   };
-  const pick = (i) => {
-    setPaused(true);
-    setActive(i);
-  };
 
-  // الأسهم يسار/يمين تتنقل بين المشاريع بدل اللوحات
+  // الأسهم يسار/يمين تتنقل بين المشاريع بدل الأقسام
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -43,94 +37,76 @@ export default function Projects() {
   }, []);
 
   const p = projects[active];
-  const short = p.description.length > 210 ? p.description.slice(0, 210).trim() + "…" : p.description;
+  const short = p.description.length > 170 ? p.description.slice(0, 170).trim() + "…" : p.description;
 
   return (
     <Sheet>
-      <div className="max-w-[1400px] mx-auto w-full" data-no-swipe>
-        <div className="flex items-end justify-between gap-4">
-          <SheetTitle small className="!mb-3 md:!mb-5">Projects</SheetTitle>
-          <div className="flex items-center gap-3 mb-3 md:mb-5">
-            <p className="font-mono text-sm md:text-base opacity-80 mr-1">
-              {active + 1} of {n}
-            </p>
-            {[-1, 1].map((d) => (
-              <button key={d} onClick={() => move(d)} aria-label={d < 0 ? "Previous project" : "Next project"} className="grid place-items-center w-10 h-10 border-2 border-ink hover:bg-ink hover:text-white transition-colors">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" aria-hidden style={{ transform: d < 0 ? "scaleX(-1)" : "none" }}>
-                  <path d="M3 12h17M14 6l6 6-6 6" />
-                </svg>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid md:grid-cols-[0.8fr_1.6fr] gap-4 md:gap-10 items-start" onMouseEnter={() => setPaused(true)}>
-          {/* فهرس المشاريع: صفوف مسطّرة، والنشط يتعبّأ شريطه مع الوقت */}
-          <ol className="hidden md:block border-t-2 border-ink" aria-label="Projects index">
-            {projects.map((pr, i) => {
-              const on = i === active;
-              return (
-                <li key={pr.id} className="border-b border-ink/30">
-                  <button onClick={() => pick(i)} aria-current={on ? "true" : undefined} className={`relative w-full flex items-baseline gap-3 py-[5px] text-left transition-colors ${on ? "text-signal" : "hover:text-blueprint"}`}>
-                    <span className="font-mono text-sm w-6 shrink-0 opacity-70">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="font-display text-xl lg:text-[1.65rem] leading-none flex-1 truncate">{name(pr)}</span>
-                    <span className="font-mono text-xs opacity-60 truncate max-w-[9rem]">{pr.category}</span>
-                    {on && !paused && (
-                      <motion.span key={`bar-${active}`} className="absolute left-0 bottom-0 h-[3px] bg-signal" initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
-                    )}
-                    {on && paused && <span className="absolute left-0 bottom-0 h-[3px] w-full bg-signal" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-
-          {/* لوحة المعاينة */}
+      <div className="max-w-[1200px] mx-auto w-full" data-no-swipe onMouseEnter={() => setPaused(true)}>
+        <SheetTitle>Projects</SheetTitle>
+        <motion.div variants={fade} className="grid md:grid-cols-[1.25fr_1fr] gap-6 md:gap-14 items-center">
           <div>
-            <div className="relative text-ink">
-              <div className="relative border-2 border-ink bg-white aspect-[16/9.2] max-h-[32vh] md:max-h-[40vh] w-full overflow-hidden">
-                <AnimatePresence mode="popLayout">
-                  <motion.img
-                    key={p.id}
-                    src={p.screenshots?.[0] || p.image}
-                    alt={`${name(p)} screenshot`}
-                    draggable={false}
-                    initial={{ clipPath: "inset(0 100% 0 0)" }}
-                    animate={{ clipPath: "inset(0 0% 0 0)" }}
-                    exit={{ opacity: 1 }}
-                    transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
-                    className="absolute inset-0 w-full h-full object-cover object-top"
-                  />
-                </AnimatePresence>
-              </div>
-              <Crop />
+            <div className="relative aspect-[16/10] max-h-[30vh] md:max-h-[50vh] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line shadow-[0_20px_50px_-30px_rgba(27,36,51,.35)]">
+              <AnimatePresence mode="popLayout">
+                <motion.img
+                  key={p.id}
+                  src={p.screenshots?.[0] || p.image}
+                  alt={`${name(p)} screenshot`}
+                  draggable={false}
+                  initial={{ opacity: 0, scale: 1.03 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.6, ease: "easeOut" }}
+                  className="absolute inset-0 w-full h-full object-cover object-top"
+                />
+              </AnimatePresence>
             </div>
+            <div className="flex items-center gap-1.5 mt-4" role="tablist" aria-label="Choose project">
+              {projects.map((pr, i) => (
+                <button
+                  key={pr.id}
+                  role="tab"
+                  aria-selected={i === active}
+                  aria-label={name(pr)}
+                  onClick={() => {
+                    setPaused(true);
+                    setActive(i);
+                  }}
+                  className={`h-1.5 rounded-full transition-all ${i === active ? "w-8 bg-accent" : "w-3 bg-ink/15 hover:bg-ink/30"}`}
+                />
+              ))}
+            </div>
+          </div>
 
+          <div>
             <AnimatePresence mode="wait">
-              <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-3 md:mt-4">
-                <div className="flex flex-wrap items-baseline gap-x-4">
-                  <h3 className="font-display text-3xl md:text-5xl leading-none">{name(p)}</h3>
-                  <p className="font-mono text-sm text-signal font-medium">{p.category}</p>
-                </div>
-                <p className="mt-1.5 max-w-3xl text-sm md:text-lg leading-snug line-clamp-2 md:line-clamp-2">{short}</p>
-                <p className="mt-1.5 font-mono text-xs md:text-sm opacity-75 line-clamp-1">{p.technologies?.join(", ")}</p>
+              <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                <p className="text-base text-accent font-medium">{p.category}</p>
+                <h3 className="font-display text-3xl md:text-5xl leading-tight mt-1">{name(p)}</h3>
+                <p className="mt-3 text-base md:text-lg leading-relaxed text-ink/70 line-clamp-3">{short}</p>
               </motion.div>
             </AnimatePresence>
-
-            <div className="flex flex-wrap items-center gap-2.5 mt-3 md:mt-4">
+            <div className="flex items-center gap-2 md:gap-3 mt-4 md:mt-7">
               {p.demo && (
-                <a href={p.demo} target="_blank" rel="noopener noreferrer" className="px-4 md:px-5 py-2 md:py-2.5 bg-signal text-white font-semibold border-2 border-signal hover:bg-ink hover:border-ink transition-colors">
+                <a href={p.demo} target="_blank" rel="noopener noreferrer" className="rounded-full bg-accent text-white px-5 md:px-6 py-2 md:py-2.5 font-medium hover:bg-ink transition-colors">
                   Live demo
                 </a>
               )}
               {p.detailsUrl && (
-                <button onClick={() => navigate(p.detailsUrl)} className="px-4 md:px-5 py-2 md:py-2.5 font-semibold border-2 border-ink hover:bg-ink hover:text-white transition-colors">
-                  Case details
+                <button onClick={() => navigate(p.detailsUrl)} className="rounded-full bg-white ring-1 ring-line px-5 md:px-6 py-2 md:py-2.5 font-medium hover:ring-ink transition">
+                  Details
                 </button>
               )}
+              <span className="flex-1" />
+              {[-1, 1].map((d) => (
+                <button key={d} onClick={() => move(d)} aria-label={d < 0 ? "Previous project" : "Next project"} className="grid place-items-center w-9 h-9 md:w-10 md:h-10 rounded-full bg-white ring-1 ring-line hover:ring-ink transition">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: d < 0 ? "scaleX(-1)" : "none" }}>
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </button>
+              ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </Sheet>
   );
