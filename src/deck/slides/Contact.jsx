@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { FaEnvelope, FaWhatsapp, FaLinkedin, FaFileAlt, FaGithub, FaMapMarkerAlt } from "react-icons/fa";
-import { SlideShell, SlideTitle, GiantWord, Marquee, rise, pop } from "../ui";
+import { FaEnvelope, FaWhatsapp, FaLinkedin, FaGithub, FaFileAlt } from "react-icons/fa";
+import { Sheet, SheetTitle, fade } from "../ui";
 
 const links = [
-  { label: "Email", href: "mailto:alishamlan47@gmail.com", icon: FaEnvelope },
-  { label: "WhatsApp", href: "https://wa.me/966531015711", icon: FaWhatsapp },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/ali-bin-shamlan-ba6237341/", icon: FaLinkedin },
-  { label: "GitHub", href: "https://github.com/Ali-binshamlan", icon: FaGithub },
-  { label: "Resume", href: "/Ali-Bin-Shamlan_CV.pdf", icon: FaFileAlt },
+  { label: "Email", value: "alishamlan47@gmail.com", href: "mailto:alishamlan47@gmail.com", icon: FaEnvelope },
+  { label: "WhatsApp", value: "+966 53 101 5711", href: "https://wa.me/966531015711", icon: FaWhatsapp },
+  { label: "LinkedIn", value: "ali-bin-shamlan", href: "https://www.linkedin.com/in/ali-bin-shamlan-ba6237341/", icon: FaLinkedin },
+  { label: "GitHub", value: "Ali-binshamlan", href: "https://github.com/Ali-binshamlan", icon: FaGithub },
+  { label: "Résumé", value: "Download PDF", href: "/Ali-Bin-Shamlan_CV.pdf", icon: FaFileAlt },
 ];
 
-const field = "w-full rounded-2xl bg-mist px-4 py-2.5 text-base md:text-lg text-ink placeholder:text-ink/45 focus:outline-none focus:ring-2 focus:ring-lilac";
+const field = "w-full bg-transparent border-b-2 border-white/70 px-0 py-2 text-lg md:text-xl placeholder:text-white/55 focus:outline-none focus:border-signal";
 
 function Form() {
   const [data, setData] = useState({ name: "", email: "", message: "" });
@@ -25,17 +25,19 @@ function Form() {
     setSent(true);
   };
   return (
-    <form onSubmit={submit} className="space-y-2.5 md:space-y-3">
-      <h3 className="hidden md:block font-display text-3xl text-ink">Send me a message</h3>
-      <input name="name" value={data.name} onChange={change} required placeholder="Your Name" aria-label="Your Name" className={field} />
-      <input type="email" name="email" value={data.email} onChange={change} required placeholder="Your Email" aria-label="Your Email" className={field} />
-      <textarea name="message" value={data.message} onChange={change} required rows={2} placeholder="Your Message" aria-label="Your Message" className={`${field} resize-none`} />
-      <motion.button type="submit" whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="w-full bg-coral text-white py-3 rounded-full font-semibold text-lg hover:bg-ink transition-colors">
-        {sent ? "Opening your email app…" : "Send Message"}
-      </motion.button>
+    <form onSubmit={submit} className="space-y-3 md:space-y-4">
+      <input name="name" value={data.name} onChange={change} required placeholder="Your name" aria-label="Your name" className={field} />
+      <input type="email" name="email" value={data.email} onChange={change} required placeholder="Your email" aria-label="Your email" className={field} />
+      <textarea name="message" value={data.message} onChange={change} required rows={2} placeholder="What are you building?" aria-label="Your message" className={`${field} resize-none`} />
+      <button type="submit" className="group inline-flex items-center gap-3 px-5 py-3 bg-signal text-white font-semibold text-lg border-2 border-signal hover:bg-white hover:text-ink hover:border-white transition-colors">
+        {sent ? "Opening your email app" : "Send message"}
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" aria-hidden className="transition-transform group-hover:translate-x-1">
+          <path d="M3 12h17M14 6l6 6-6 6" />
+        </svg>
+      </button>
       {sent && (
-        <p className="text-center text-sm text-ink/70" role="status">
-          If nothing opened, email me at <a className="underline" href="mailto:alishamlan47@gmail.com">alishamlan47@gmail.com</a>
+        <p className="text-sm text-white/80" role="status">
+          If nothing opened, write to <a className="underline" href="mailto:alishamlan47@gmail.com">alishamlan47@gmail.com</a>.
         </p>
       )}
     </form>
@@ -44,48 +46,31 @@ function Form() {
 
 export default function Contact() {
   return (
-    <>
-      <div className="absolute inset-x-0 bottom-[84px] md:bottom-[72px] z-0 opacity-30 text-lilac">
-        <Marquee items={["Ali Bin Shamlan", "Ali Bin Shamlan", "Ali Bin Shamlan"]} itemClass="font-display text-[clamp(5rem,15vw,12rem)] leading-none px-10 after:content-['✦'] after:ml-16" />
-      </div>
-      <SlideShell className="!pb-[92px] md:!pb-[130px]">
-        <div className="max-w-6xl mx-auto w-full">
-          <SlideTitle no="07" label="Contact">
-            <span className="md:hidden">Let&apos;s <em className="text-lilac">work together</em></span>
-            <span className="hidden md:inline">Your next dev partner is <em className="text-lilac">right here</em></span>
-          </SlideTitle>
-          <p className="hidden md:flex -mt-2 mb-4 items-center gap-2 italic font-semibold text-base md:text-lg opacity-85">
-            <FaMapMarkerAlt /> Riyadh, Saudi Arabia
-          </p>
-          <div className="grid md:grid-cols-2 gap-5 md:gap-8 items-start">
-            <motion.div variants={pop} className="order-2 md:order-1 rounded-[2rem] md:rounded-[2.5rem] bg-white text-ink p-4 md:p-7">
-              <Form />
-            </motion.div>
-            <div className="order-1 md:order-2">
-              <motion.div variants={rise} className="hidden md:inline-flex mb-6 items-center gap-3 rounded-full bg-lilac text-ink pl-1.5 pr-5 py-1.5">
-                <img src="/avatar-nav.jpg" alt="" className="w-11 h-11 md:w-14 md:h-14 rounded-full object-cover" />
-                <p className="font-display text-base md:text-xl leading-tight">Hi! I&apos;m Ali 👋 Let&apos;s build something great.</p>
-              </motion.div>
-              <div className="grid grid-cols-2 gap-3 md:gap-4">
-                {links.map(({ label, href, icon: Icon }, i) => (
-                  <motion.a
-                    key={label}
-                    variants={pop}
-                    href={href}
-                    target={href.startsWith("http") || href.endsWith(".pdf") ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    whileHover={{ y: -4 }}
-                    whileTap={{ scale: 0.96 }}
-                    className={`flex items-center gap-3 rounded-full bg-white text-ink hover:bg-lilac transition-colors px-4 md:px-5 py-2.5 md:py-4 text-base md:text-lg font-semibold ${i === 4 ? "hidden md:flex col-span-2 justify-center" : ""}`}
-                  >
-                    <Icon className="text-xl" /> {label}
-                  </motion.a>
-                ))}
-              </div>
-            </div>
-          </div>
+    <Sheet>
+      <div className="max-w-[1300px] mx-auto w-full">
+        <SheetTitle>Let&apos;s build it together</SheetTitle>
+        <div className="grid md:grid-cols-[1fr_1fr] gap-5 md:gap-16 items-start">
+          <motion.div variants={fade} className="order-2 md:order-1">
+            <Form />
+          </motion.div>
+          <motion.ul variants={fade} className="order-1 md:order-2 border-t-2 border-white">
+            {links.map(({ label, value, href, icon: Icon }, i) => (
+              <li key={label} className={`border-b border-white/40 ${i === 4 ? "hidden md:block" : ""}`}>
+                <a
+                  href={href}
+                  target={href.startsWith("http") || href.endsWith(".pdf") ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                  className="group grid grid-cols-[1.6rem_5.4rem_1fr] md:grid-cols-[2rem_8rem_1fr] items-center gap-2 py-2.5 md:py-3.5 hover:bg-white hover:text-ink px-1.5 transition-colors"
+                >
+                  <Icon className="text-lg md:text-xl" />
+                  <span className="font-mono text-sm md:text-[15px] opacity-80">{label}</span>
+                  <span className="text-[15px] md:text-xl font-medium truncate">{value}</span>
+                </a>
+              </li>
+            ))}
+          </motion.ul>
         </div>
-      </SlideShell>
-    </>
+      </div>
+    </Sheet>
   );
 }

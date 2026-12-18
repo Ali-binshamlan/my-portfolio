@@ -442,10 +442,10 @@ export default function HeroScene() {
         <group position={[0, -1.55, 0]}>
           <CodeSource>{(tex) => <Coder tex={tex} />}</CodeSource>
         </group>
-        <Symbol3D text="</>" position={[-1.9, 1.75, -0.6]} color="#665f9c" size={0.45} />
-        <Symbol3D text="{ }" position={[-2.0, 0.2, 0.3]} color="#f46844" size={0.4} speed={0.8} />
-        <Symbol3D text="=>" position={[2.0, -0.6, 0.6]} color="#ffffff" size={0.38} speed={1.2} />
-        <Symbol3D text=";" position={[0.6, 2.0, -1.2]} color="#3a3a3a" size={0.45} speed={1.1} />
+        <Symbol3D text="</>" position={[-1.9, 1.75, -0.6]} color="#ffffff" size={0.45} />
+        <Symbol3D text="{ }" position={[-2.0, 0.2, 0.3]} color="#ff5a1f" size={0.4} speed={0.8} />
+        <Symbol3D text="=>" position={[2.0, -0.6, 0.6]} color="#a9c3ff" size={0.38} speed={1.2} />
+        <Symbol3D text=";" position={[0.6, 2.0, -1.2]} color="#ffffff" size={0.45} speed={1.1} />
       </Rig>
 
       <Sparkles count={50} scale={[6, 6, 4]} size={3} speed={0.4} color="#ffffff" />

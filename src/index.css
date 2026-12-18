@@ -1,49 +1,71 @@
 @import "tailwindcss";
-@import "@fontsource/gloock/400.css";
-@import "@fontsource/source-serif-4/400.css";
-@import "@fontsource/source-serif-4/600.css";
-@import "@fontsource/source-serif-4/700.css";
-@import "@fontsource/source-serif-4/400-italic.css";
-@import "@fontsource/source-serif-4/600-italic.css";
+@import "@fontsource/big-shoulders-display/700";
+@import "@fontsource/big-shoulders-display/800";
+@import "@fontsource/ibm-plex-sans/400";
+@import "@fontsource/ibm-plex-sans/500";
+@import "@fontsource/ibm-plex-sans/600";
+@import "@fontsource/ibm-plex-mono/400";
+@import "@fontsource/ibm-plex-mono/500";
 
 @theme {
-  --font-display: "Gloock", "Source Serif 4", Georgia, serif;
-  --font-sans: "Source Serif 4", Georgia, serif;
-  /* ألوان موقع anas.juzr.sa */
-  --color-lilac: #a599ff;
-  --color-deep: #665f9c;
-  --color-ink: #3a3a3a;
-  --color-coral: #f46844;
-  --color-mist: #f1eeff;
-  --color-paper: #fbfaff;
+  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* لوحة المخططات الهندسية */
+  --color-blueprint: #1646b8;
+  --color-ink: #0e2a63;
+  --color-vellum: #f6f8fc;
+  --color-sky: #a9c3ff;
+  --color-grid: #d9e2f3;
+  --color-signal: #ff5a1f;
+  /* أسماء قديمة تستخدمها صفحة المشروع */
+  --color-coral: #ff5a1f;
+  --color-lilac: #a9c3ff;
+  --color-deep: #1646b8;
+  --color-mist: #eaf0fb;
+  --color-paper: #f6f8fc;
 }
 
-/* موقع بصفحة واحدة: لا تمرير، والمحتوى يتحرك */
+/* موقع بصفحة واحدة: لا تمرير */
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: #fbfaff;
-  color: #3a3a3a;
+  background: #1646b8;
+  color: #0e2a63;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
 }
-.font-display { font-family: var(--font-display); font-weight: 400; }
-::selection { background: #a599ff; color: #fff; }
-:focus-visible { outline: 3px solid #f46844; outline-offset: 3px; }
+.font-display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.005em; }
+.font-mono { font-family: var(--font-mono); }
+::selection { background: #ff5a1f; color: #fff; }
+:focus-visible { outline: 3px solid #ff5a1f; outline-offset: 3px; }
 
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes marquee-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-.marquee { display: flex; width: max-content; animation: marquee 34s linear infinite; }
-.marquee-rev { display: flex; width: max-content; animation: marquee-rev 40s linear infinite; }
-.marquee:hover, .marquee-rev:hover { animation-play-state: paused; }
+/* ورق المخططات: شبكة صغيرة وكبيرة */
+.grid-blue {
+  background-color: #1646b8;
+  background-image:
+    linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px),
+    linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+}
+.grid-paper {
+  background-color: #f6f8fc;
+  background-image:
+    linear-gradient(rgba(22,70,184,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22,70,184,.06) 1px, transparent 1px),
+    linear-gradient(rgba(22,70,184,.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22,70,184,.12) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+}
 
 @keyframes screen-scroll {
   0%, 8% { object-position: 50% 0%; }
   92%, 100% { object-position: 50% 100%; }
 }
-@keyframes spin-slow { to { transform: rotate(360deg); } }
-.spin-slow { animation: spin-slow 22s linear infinite; }
+@keyframes blink { 50% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee, .marquee-rev, .spin-slow { animation: none; }
+  * { scroll-behavior: auto !important; }
 }

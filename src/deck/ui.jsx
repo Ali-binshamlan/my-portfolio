@@ -1,147 +1,105 @@
 import { motion } from "framer-motion";
 
-// ===== متحركات الظهور المتسلسل داخل كل شريحة =====
+// ===== حركات خفيفة: ظهور بالشفافية فقط (بدون انزلاق) =====
 export const stagger = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.09, delayChildren: 0.62 } },
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.55 } },
 };
+export const fade = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.5, ease: "easeOut" } },
+};
+// تستخدمها صفحة المشروع
 export const rise = {
-  hidden: { opacity: 0, y: 46 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 110, damping: 18 } },
-};
-export const pop = {
-  hidden: { opacity: 0, scale: 0.86, y: 30 },
-  show: { opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 130, damping: 15 } },
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
-// ===== أزرار على شكل كبسولة بأسلوب موقع anas =====
-const base =
-  "group inline-flex items-center gap-2.5 rounded-full pl-6 pr-2 py-2 text-base md:text-lg font-semibold transition-colors select-none";
+// ===== أزرار حادة الزوايا بأسلوب الرسم الهندسي =====
+const base = "group inline-flex items-center gap-3 px-5 py-3 text-base md:text-lg font-semibold border-2 transition-colors select-none";
 const looks = {
-  dark: "bg-ink text-white hover:bg-deep",
-  light: "bg-white text-ink ring-1 ring-ink/15 hover:bg-mist",
-  coral: "bg-coral text-white hover:bg-ink",
-  lilac: "bg-lilac text-ink hover:bg-white",
-};
-const dot = {
-  dark: "bg-lilac text-ink",
-  light: "bg-ink text-white",
-  coral: "bg-white text-coral",
-  lilac: "bg-ink text-white",
+  white: "bg-white text-ink border-white hover:bg-signal hover:border-signal hover:text-white",
+  signal: "bg-signal text-white border-signal hover:bg-ink hover:border-ink",
+  ink: "bg-ink text-white border-ink hover:bg-signal hover:border-signal",
+  outline: "bg-transparent border-current hover:bg-current/10",
 };
 function Arrow() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 12h14M13 6l6 6-6 6" />
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" aria-hidden className="transition-transform group-hover:translate-x-1">
+      <path d="M3 12h17M14 6l6 6-6 6" />
     </svg>
   );
 }
-export function Btn({ look = "dark", children, className = "", ...rest }) {
+export function Btn({ look = "ink", children, className = "", ...rest }) {
   return (
-    <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className={`${base} ${looks[look]} ${className}`} {...rest}>
+    <button className={`${base} ${looks[look]} ${className}`} {...rest}>
       {children}
-      <span className={`grid place-items-center w-9 h-9 rounded-full transition-transform group-hover:translate-x-0.5 ${dot[look]}`}>
-        <Arrow />
-      </span>
-    </motion.button>
+      <Arrow />
+    </button>
   );
 }
-export function LinkBtn({ look = "dark", children, className = "", ...rest }) {
+export function LinkBtn({ look = "ink", children, className = "", ...rest }) {
   return (
-    <motion.a whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className={`${base} ${looks[look]} ${className}`} {...rest}>
+    <a className={`${base} ${looks[look]} ${className}`} {...rest}>
       {children}
-      <span className={`grid place-items-center w-9 h-9 rounded-full transition-transform group-hover:translate-x-0.5 ${dot[look]}`}>
-        <Arrow />
-      </span>
-    </motion.a>
+      <Arrow />
+    </a>
   );
 }
 
+// تستخدمها صفحة المشروع
 export function Chip({ children, className = "" }) {
+  return <span className={`inline-flex items-center border border-ink/30 px-2.5 py-0.5 text-sm font-medium text-ink ${className}`}>{children}</span>;
+}
+
+// ===== علامات القص في زوايا إطار الصورة =====
+export function Crop({ className = "" }) {
+  const c = "absolute w-4 h-4 border-current";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-white/70 ring-1 ring-ink/15 px-3.5 py-1 text-sm md:text-base font-semibold text-ink ${className}`}>
-      {children}
+    <span aria-hidden className={`pointer-events-none absolute inset-0 ${className}`}>
+      <span className={`${c} -top-1 -left-1 border-t-2 border-l-2`} />
+      <span className={`${c} -top-1 -right-1 border-t-2 border-r-2`} />
+      <span className={`${c} -bottom-1 -left-1 border-b-2 border-l-2`} />
+      <span className={`${c} -bottom-1 -right-1 border-b-2 border-r-2`} />
     </span>
   );
 }
 
-// ===== شريط نصوص متحرك =====
-export function Marquee({ items, itemClass = "", reverse = false }) {
-  const list = [...items, ...items];
-  return (
-    <div className="overflow-hidden" aria-hidden>
-      <div className={reverse ? "marquee-rev" : "marquee"}>
-        {list.map((t, i) => (
-          <span key={i} className={`shrink-0 whitespace-nowrap ${itemClass}`}>
-            {t}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ===== كلمة ضخمة في الخلفية تنزلق ببطء =====
-export function GiantWord({ children, color = "rgba(255,255,255,.55)", className = "" }) {
-  return (
-    <div aria-hidden className={`pointer-events-none absolute inset-x-0 overflow-hidden select-none ${className}`}>
-      <motion.div
-        initial={{ x: "-8%" }}
-        animate={{ x: ["-8%", "-30%", "-8%"] }}
-        transition={{ duration: 36, repeat: Infinity, ease: "easeInOut" }}
-        className="font-display whitespace-nowrap leading-none text-[clamp(8rem,26vw,24rem)]"
-        style={{ color }}
-      >
-        {children}
-      </motion.div>
-    </div>
-  );
-}
-
-// ===== نجمة مسنّنة (شارة) =====
-export function Burst({ children, color = "#f46844", text = "#fff", size = 100, className = "", style }) {
-  return (
-    <span
-      className={`inline-grid place-items-center text-center font-display ${className}`}
-      style={{
-        width: size,
-        height: size,
-        background: color,
-        color: text,
-        clipPath:
-          "polygon(50% 0%, 59% 9%, 71% 4%, 76% 15%, 88% 15%, 89% 27%, 100% 32%, 95% 43%, 100% 54%, 92% 62%, 94% 74%, 83% 78%, 80% 90%, 68% 89%, 59% 99%, 50% 92%, 41% 99%, 32% 89%, 20% 90%, 17% 78%, 6% 74%, 8% 62%, 0% 54%, 5% 43%, 0% 32%, 11% 27%, 12% 15%, 24% 15%, 29% 4%, 41% 9%)",
-        ...style,
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-// ===== هيكل مشترك لكل شريحة =====
-export function SlideShell({ children, className = "" }) {
+// ===== هيكل مشترك لكل لوحة =====
+export function Sheet({ children, className = "" }) {
   return (
     <motion.div
       variants={stagger}
       initial="hidden"
       animate="show"
-      className={`relative h-full w-full pt-[84px] pb-[92px] md:pb-[88px] px-5 md:px-14 lg:px-20 flex flex-col justify-center ${className}`}
+      className={`relative h-full w-full pt-[88px] pb-[92px] md:pb-[104px] px-6 md:px-16 lg:px-24 flex flex-col justify-center ${className}`}
     >
       {children}
     </motion.div>
   );
 }
 
-// عنوان القسم: رقم بين قوسين + عنوان ضخم بخط Gloock وكلمة مائلة ملوّنة
-export function SlideTitle({ no, label, children, className = "" }) {
+export function SheetTitle({ children, className = "", sub, small = false }) {
   return (
-    <div className={`mb-4 md:mb-6 ${className}`}>
-      <motion.p variants={rise} className="text-base md:text-xl italic font-semibold mb-1 opacity-80">
-        ({no}) {label}
-      </motion.p>
-      <motion.h2 variants={rise} className="font-display leading-[0.98] text-[clamp(2.4rem,6.4vw,5.6rem)]">
+    <div className={`mb-4 md:mb-7 ${className}`}>
+      <motion.h2 variants={fade} className={`font-display leading-[0.88] ${small ? "text-[clamp(2.6rem,5.4vw,4.8rem)]" : "text-[clamp(3rem,8.4vw,7.4rem)]"}`}>
         {children}
       </motion.h2>
+      {sub && (
+        <motion.p variants={fade} className="mt-2 max-w-xl text-base md:text-lg leading-relaxed opacity-80">
+          {sub}
+        </motion.p>
+      )}
     </div>
+  );
+}
+
+// صف في جدول المواصفات
+export function SpecRow({ label, children }) {
+  return (
+    <motion.div variants={fade} className="grid grid-cols-[8.5rem_1fr] md:grid-cols-[11rem_1fr] gap-3 py-2.5 md:py-3.5 border-t border-current/30 last:border-b">
+      <dt className="font-mono text-sm md:text-[15px] opacity-70">{label}</dt>
+      <dd className="text-lg md:text-2xl leading-snug font-medium">{children}</dd>
+    </motion.div>
   );
 }

@@ -1,45 +1,37 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { FaArrowLeft, FaArrowRight, FaRocket, FaExternalLinkAlt } from "react-icons/fa";
 import { projects } from "../../components/MyProjectsData";
-import { SlideShell, SlideTitle, GiantWord, Chip, rise } from "../ui";
+import { Sheet, fade, Crop, SheetTitle } from "../ui";
 
-const TINTS = ["#a599ff", "#f7c9bb", "#d9d4ff", "#cfc8ff", "#f5b9a8", "#b9b0ff", "#e5e1ff", "#f9d5c9", "#c3bbff", "#dcd7ff"];
 const n = projects.length;
+const AUTO_MS = 5200;
+const name = (p) => p.title.split("(")[0].trim();
 
 export default function Projects() {
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const boxRef = useRef(null);
-  const [boxW, setBoxW] = useState(1000);
-  const [vh, setVh] = useState(typeof window !== "undefined" ? window.innerHeight : 800);
+  const stamp = useRef(0);
 
-  useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setBoxW(e.contentRect.width));
-    ro.observe(boxRef.current);
-    const onR = () => setVh(window.innerHeight);
-    window.addEventListener("resize", onR);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", onR);
-    };
-  }, []);
-
-  // تشغيل تلقائي يتوقف عند تفاعل المستخدم
+  // تشغيل تلقائي: ينتقل بين المشاريع ويتوقف عند تفاعل الزائر
   useEffect(() => {
     if (paused) return;
-    const id = setInterval(() => setActive((a) => (a + 1) % n), 5200);
-    return () => clearInterval(id);
-  }, [paused]);
+    stamp.current = Date.now();
+    const id = setTimeout(() => setActive((a) => (a + 1) % n), AUTO_MS);
+    return () => clearTimeout(id);
+  }, [active, paused]);
 
   const move = (d) => {
     setPaused(true);
     setActive((a) => (a + d + n) % n);
   };
+  const pick = (i) => {
+    setPaused(true);
+    setActive(i);
+  };
 
-  // الأسهم يسار/يمين تتنقل بين المشاريع بدل الشرائح
+  // الأسهم يسار/يمين تتنقل بين المشاريع بدل اللوحات
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -50,135 +42,96 @@ export default function Projects() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  const mobile = boxW < 640;
-  const W = mobile ? Math.min(250, boxW * 0.68) : Math.min(340, Math.max(230, vh * 0.36));
-  const gap = 22;
-  const x = boxW / 2 - W / 2 - active * (W + gap);
   const p = projects[active];
-  const short = p.description.length > 175 ? p.description.slice(0, 175).trim() + "…" : p.description;
+  const short = p.description.length > 210 ? p.description.slice(0, 210).trim() + "…" : p.description;
 
   return (
-    <>
-      <GiantWord className="top-[26%]" color="rgba(165,153,255,.16)">Projects · Projects</GiantWord>
-      <SlideShell className="!px-0">
-        <div className="max-w-7xl mx-auto w-full px-5 md:px-14 lg:px-20">
-          <div className="flex items-end justify-between gap-4">
-            <SlideTitle no="04" label="Projects">
-              Featured <em className="text-lilac">projects</em>
-            </SlideTitle>
-            <motion.p variants={rise} className="hidden sm:block font-display text-4xl mb-6 text-ink">
-              {String(active + 1).padStart(2, "0")}
-              <span className="text-lg opacity-60"> / {String(n).padStart(2, "0")}</span>
-            </motion.p>
+    <Sheet>
+      <div className="max-w-[1400px] mx-auto w-full" data-no-swipe>
+        <div className="flex items-end justify-between gap-4">
+          <SheetTitle small className="!mb-3 md:!mb-5">Projects</SheetTitle>
+          <div className="flex items-center gap-3 mb-3 md:mb-5">
+            <p className="font-mono text-sm md:text-base opacity-80 mr-1">
+              {active + 1} of {n}
+            </p>
+            {[-1, 1].map((d) => (
+              <button key={d} onClick={() => move(d)} aria-label={d < 0 ? "Previous project" : "Next project"} className="grid place-items-center w-10 h-10 border-2 border-ink hover:bg-ink hover:text-white transition-colors">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" aria-hidden style={{ transform: d < 0 ? "scaleX(-1)" : "none" }}>
+                  <path d="M3 12h17M14 6l6 6-6 6" />
+                </svg>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* الشريط الدوّار */}
-        <motion.div variants={rise} ref={boxRef} data-no-swipe data-hwheel className="relative w-full overflow-hidden py-3" onMouseEnter={() => setPaused(true)}>
-          <motion.div
-            className="flex"
-            style={{ gap }}
-            animate={{ x }}
-            transition={{ type: "spring", stiffness: 140, damping: 24 }}
-            drag="x"
-            dragConstraints={{ left: x, right: x }}
-            dragElastic={0.25}
-            onDragEnd={(_, i) => (Math.abs(i.offset.x) > 60 || Math.abs(i.velocity.x) > 400) && move(i.offset.x < 0 ? 1 : -1)}
-          >
+        <div className="grid md:grid-cols-[0.8fr_1.6fr] gap-4 md:gap-10 items-start" onMouseEnter={() => setPaused(true)}>
+          {/* فهرس المشاريع: صفوف مسطّرة، والنشط يتعبّأ شريطه مع الوقت */}
+          <ol className="hidden md:block border-t-2 border-ink" aria-label="Projects index">
             {projects.map((pr, i) => {
               const on = i === active;
               return (
-                <motion.button
-                  key={pr.id}
-                  type="button"
-                  onClick={() => (on ? navigate(pr.detailsUrl) : move(i - active))}
-                  aria-label={pr.title}
-                  animate={{ scale: on ? 1 : 0.86, opacity: on ? 1 : 0.7, y: on ? -6 : 0 }}
-                  transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                  style={{ width: W }}
-                  className="shrink-0 text-left"
-                >
-                  <div className="overflow-hidden rounded-[2rem] bg-white ring-1 ring-ink/10" style={{ boxShadow: on ? "0 22px 40px -18px rgba(102,95,156,.55)" : "none" }}>
-                    <div className="relative overflow-hidden" style={{ height: W * 0.6, background: TINTS[i % TINTS.length] }}>
-                      <img
-                        src={pr.screenshots?.[0] || pr.image}
-                        alt=""
-                        loading="lazy"
-                        draggable={false}
-                        className="absolute left-1/2 top-[10%] w-[84%] h-[96%] -translate-x-1/2 object-cover object-top rounded-t-xl ring-1 ring-ink/20"
-                      />
-                      <span className="absolute top-3 left-3 px-3 py-0.5 rounded-full bg-ink text-white italic font-semibold text-xs">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                    <div className="px-5 py-3.5">
-                      <p className="font-display text-xl md:text-2xl leading-tight truncate">{pr.title.split("(")[0].trim()}</p>
-                      <p className="italic font-semibold text-sm md:text-base text-coral truncate">{pr.category}</p>
-                    </div>
-                  </div>
-                </motion.button>
+                <li key={pr.id} className="border-b border-ink/30">
+                  <button onClick={() => pick(i)} aria-current={on ? "true" : undefined} className={`relative w-full flex items-baseline gap-3 py-[5px] text-left transition-colors ${on ? "text-signal" : "hover:text-blueprint"}`}>
+                    <span className="font-mono text-sm w-6 shrink-0 opacity-70">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-display text-xl lg:text-[1.65rem] leading-none flex-1 truncate">{name(pr)}</span>
+                    <span className="font-mono text-xs opacity-60 truncate max-w-[9rem]">{pr.category}</span>
+                    {on && !paused && (
+                      <motion.span key={`bar-${active}`} className="absolute left-0 bottom-0 h-[3px] bg-signal" initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
+                    )}
+                    {on && paused && <span className="absolute left-0 bottom-0 h-[3px] w-full bg-signal" />}
+                  </button>
+                </li>
               );
             })}
-          </motion.div>
-        </motion.div>
+          </ol>
 
-        {/* تفاصيل المشروع النشط */}
-        <div className="max-w-5xl mx-auto w-full px-5 md:px-14 mt-2 md:mt-3">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={p.id}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.3 }}
-              className="text-center"
-            >
-              <p className="text-sm md:text-lg text-ink/85 leading-snug line-clamp-3 md:line-clamp-2 max-w-3xl mx-auto">{short}</p>
-              <div className="flex flex-wrap justify-center gap-1.5 md:gap-2 mt-2 md:mt-3">
-                {p.technologies?.slice(0, mobile ? 4 : 6).map((t) => (
-                  <Chip key={t}>
-                    {t}
-                  </Chip>
-                ))}
+          {/* لوحة المعاينة */}
+          <div>
+            <div className="relative text-ink">
+              <div className="relative border-2 border-ink bg-white aspect-[16/9.2] max-h-[32vh] md:max-h-[40vh] w-full overflow-hidden">
+                <AnimatePresence mode="popLayout">
+                  <motion.img
+                    key={p.id}
+                    src={p.screenshots?.[0] || p.image}
+                    alt={`${name(p)} screenshot`}
+                    draggable={false}
+                    initial={{ clipPath: "inset(0 100% 0 0)" }}
+                    animate={{ clipPath: "inset(0 0% 0 0)" }}
+                    exit={{ opacity: 1 }}
+                    transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+                    className="absolute inset-0 w-full h-full object-cover object-top"
+                  />
+                </AnimatePresence>
               </div>
-              <div className="flex flex-wrap justify-center items-center gap-3 mt-3 md:mt-4">
-                <button
-                  onClick={() => move(-1)}
-                  aria-label="Previous project"
-                  className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-ink/20 hover:bg-lilac transition-colors"
-                >
-                  <FaArrowLeft size={13} />
+              <Crop />
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="mt-3 md:mt-4">
+                <div className="flex flex-wrap items-baseline gap-x-4">
+                  <h3 className="font-display text-3xl md:text-5xl leading-none">{name(p)}</h3>
+                  <p className="font-mono text-sm text-signal font-medium">{p.category}</p>
+                </div>
+                <p className="mt-1.5 max-w-3xl text-sm md:text-lg leading-snug line-clamp-2 md:line-clamp-2">{short}</p>
+                <p className="mt-1.5 font-mono text-xs md:text-sm opacity-75 line-clamp-1">{p.technologies?.join(", ")}</p>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="flex flex-wrap items-center gap-2.5 mt-3 md:mt-4">
+              {p.demo && (
+                <a href={p.demo} target="_blank" rel="noopener noreferrer" className="px-4 md:px-5 py-2 md:py-2.5 bg-signal text-white font-semibold border-2 border-signal hover:bg-ink hover:border-ink transition-colors">
+                  Live demo
+                </a>
+              )}
+              {p.detailsUrl && (
+                <button onClick={() => navigate(p.detailsUrl)} className="px-4 md:px-5 py-2 md:py-2.5 font-semibold border-2 border-ink hover:bg-ink hover:text-white transition-colors">
+                  Case details
                 </button>
-                {p.demo && (
-                  <a
-                    href={p.demo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-coral text-white font-semibold text-base md:text-lg hover:bg-ink transition-colors"
-                  >
-                    <FaRocket size={13} /> Live Demo
-                  </a>
-                )}
-                {p.detailsUrl && (
-                  <button
-                    onClick={() => navigate(p.detailsUrl)}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-ink text-white font-semibold text-base md:text-lg hover:bg-deep transition-colors"
-                  >
-                    Details <FaExternalLinkAlt size={11} />
-                  </button>
-                )}
-                <button
-                  onClick={() => move(1)}
-                  aria-label="Next project"
-                  className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-ink/20 hover:bg-lilac transition-colors"
-                >
-                  <FaArrowRight size={13} />
-                </button>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+              )}
+            </div>
+          </div>
         </div>
-      </SlideShell>
-    </>
+      </div>
+    </Sheet>
   );
 }

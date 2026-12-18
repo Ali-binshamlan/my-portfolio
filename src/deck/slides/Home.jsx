@@ -1,71 +1,67 @@
 import { lazy, Suspense } from "react";
 import { motion } from "framer-motion";
-import { FaFolderOpen, FaFileAlt } from "react-icons/fa";
-import { SiReact, SiNextdotjs, SiTypescript, SiTailwindcss, SiRedux, SiJavascript } from "react-icons/si";
 import { useDeck } from "../context";
 import SceneBoundary from "../SceneBoundary";
-import { SlideShell, rise, Chip, Burst, Marquee, Btn, LinkBtn } from "../ui";
+import { Sheet, fade, Crop, Btn, LinkBtn } from "../ui";
 
 const HeroScene = lazy(() => import("../../components/three/HeroScene"));
-const techs = ["Next.js", "React.js", "TypeScript", "JavaScript", "Tailwind CSS", "Redux", "Framer Motion", "REST APIs", "Axios", "Git & GitHub"];
-const floaters = [
-  { I: SiReact, c: "#0ea5c4", x: "-6%", y: "14%", d: 5 },
-  { I: SiNextdotjs, c: "#3a3a3a", x: "88%", y: "8%", d: 6 },
-  { I: SiTypescript, c: "#2f74c0", x: "92%", y: "56%", d: 7 },
-  { I: SiTailwindcss, c: "#14b8a6", x: "-8%", y: "62%", d: 6 },
-  { I: SiRedux, c: "#764abc", x: "84%", y: "86%", d: 5 },
-  { I: SiJavascript, c: "#d4a90a", x: "-2%", y: "88%", d: 8 },
-];
+
+// تعليق يشير إلى جزء من المجسّم: نص + خط توصيل
+function Callout({ text, from, to, align = "left" }) {
+  return (
+    <>
+      <svg aria-hidden className="absolute inset-0 w-full h-full pointer-events-none text-white" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <motion.line
+          x1={from[0]} y1={from[1]} stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+          initial={{ x2: from[0], y2: from[1] }} animate={{ x2: to[0], y2: to[1] }} transition={{ duration: 0.8, delay: 1.6, ease: "easeOut" }}
+        />
+        <circle cx={to[0]} cy={to[1]} r="0.9" fill="#ff5a1f" />
+      </svg>
+      <motion.p
+        variants={fade}
+        className={`hidden md:block absolute whitespace-nowrap font-mono text-[13px] leading-snug bg-blueprint px-1.5 ${align === "right" ? "text-right" : ""}`}
+        style={{ left: `${from[0]}%`, top: `${from[1]}%`, transform: `translate(${align === "right" ? "-100%" : "0"}, -50%)` }}
+      >
+        {text}
+      </motion.p>
+    </>
+  );
+}
 
 export default function Home() {
   const { go, ready } = useDeck();
   return (
-    <>
-      <SlideShell className="!pb-[92px] md:!pb-[130px]">
-        <div className="grid md:grid-cols-[1.2fr_0.8fr] items-center gap-4 md:gap-8 max-w-7xl mx-auto w-full">
-          <div className="order-2 md:order-1">
-            <motion.div variants={rise} className="flex flex-wrap items-center gap-2 mb-2 md:mb-3">
-              <Chip>
-                <span className="w-2.5 h-2.5 rounded-full bg-coral animate-pulse" /> Available for work
-              </Chip>
-              <Chip>📍 Riyadh, Saudi Arabia</Chip>
-            </motion.div>
+    <Sheet>
+      <div className="grid md:grid-cols-[1fr_1.05fr] items-center gap-4 md:gap-10 max-w-[1500px] mx-auto w-full">
+        <div className="order-2 md:order-1">
+          <motion.p variants={fade} className="font-mono text-sm md:text-base mb-3 md:mb-4">
+            Software Engineer (Next.js), Riyadh, Saudi Arabia
+          </motion.p>
+          <motion.h1 variants={fade} className="font-display leading-[0.82] text-[clamp(4.6rem,13.4vw,12.6rem)] -ml-1">
+            Ali Bin
+            <br />
+            Shamlan
+          </motion.h1>
+          <motion.p variants={fade} className="hidden sm:block mt-5 max-w-lg text-lg md:text-xl leading-relaxed">
+            I build production web applications with Next.js, React, and TypeScript: AI platforms, admin dashboards, and consumer sites.
+          </motion.p>
+          <motion.div variants={fade} className="flex flex-wrap gap-3 mt-5 md:mt-7">
+            <Btn look="white" onClick={() => go(3)}>
+              View my projects
+            </Btn>
+            <LinkBtn look="outline" href="/Ali-Bin-Shamlan_CV.pdf" target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex">
+              Open résumé
+            </LinkBtn>
+          </motion.div>
+        </div>
 
-            <motion.p variants={rise} className="italic font-semibold text-xl md:text-3xl text-deep">
-              Software Engineer (Next.js)
-            </motion.p>
-            <motion.h1 variants={rise} className="font-display leading-[0.9] text-[clamp(3.4rem,10vw,9.2rem)] -ml-1">
-              <span className="text-lilac">Ali</span> Bin
-              <br />
-              Shamlan
-            </motion.h1>
-
-            <motion.p variants={rise} className="hidden sm:block mt-4 max-w-xl text-lg md:text-xl leading-relaxed text-ink/80">
-              Building production-level web applications with <em className="not-italic font-bold text-deep">Next.js</em>, <em className="not-italic font-bold text-deep">React</em>, and{" "}
-              <em className="not-italic font-bold text-deep">TypeScript</em>.
-            </motion.p>
-
-            <motion.div variants={rise} className="flex flex-wrap gap-3 mt-4 md:mt-6">
-              <Btn onClick={() => go(3)}>
-                <FaFolderOpen size={15} /> View My Projects
-              </Btn>
-              <LinkBtn look="light" href="/Ali-Bin-Shamlan_CV.pdf" target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex">
-                <FaFileAlt size={14} /> View Resume
-              </LinkBtn>
-            </motion.div>
-          </div>
-
-          {/* المجسّم داخل كبسولة طويلة مثل موقع anas */}
-          <motion.div variants={rise} className="order-1 md:order-2 relative mx-auto w-[min(46vw,25vh)] md:w-[min(30vw,46vh)] aspect-[0.62]">
-            <div className="absolute inset-0 rounded-full bg-lilac overflow-hidden ring-1 ring-ink/10">
-              <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-deep/25 to-transparent" />
+        {/* لوحة العرض: المجسّم مع تعليقات وخط أبعاد */}
+        <div className="order-1 md:order-2">
+          <motion.div variants={fade} className="relative mx-auto w-full max-w-[640px] aspect-[1.2] md:aspect-[1.02] max-h-[34vh] md:max-h-[64vh]">
+            <div className="absolute inset-0 border-2 border-white/80 bg-white/10 text-white">
+              <Crop />
               {ready && (
-                <motion.div
-                  className="absolute inset-0"
-                  initial={{ opacity: 0, y: 40 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.25, ease: "easeOut" }}
-                >
+                <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.2 }}>
                   <SceneBoundary>
                     <Suspense fallback={null}>
                       <HeroScene />
@@ -74,34 +70,18 @@ export default function Home() {
                 </motion.div>
               )}
             </div>
-            {floaters.map(({ I, c, x, y, d }, i) => (
-              <motion.span
-                key={i}
-                aria-hidden
-                className="absolute hidden md:grid place-items-center w-12 h-12 rounded-2xl bg-white ring-1 ring-ink/10 shadow-lg"
-                style={{ left: x, top: y, color: c }}
-                animate={{ y: [0, -12, 0], rotate: [-4, 4, -4] }}
-                transition={{ duration: d, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }}
-              >
-                <I size={24} />
-              </motion.span>
-            ))}
-            <div className="hidden sm:block absolute -left-3 md:-left-12 bottom-[14%] z-10 -rotate-12">
-              <Burst size={104} className="text-lg leading-[1.05]">
-                <span>
-                  +10
-                  <br />
-                  <span className="text-sm">projects</span>
-                </span>
-              </Burst>
-            </div>
+            <Callout text="Next.js, React, TypeScript" from={[3, 12]} to={[42, 52]} />
+            <Callout text="REST APIs, Tailwind CSS" from={[97, 86]} to={[80, 31]} align="right" />
+          </motion.div>
+          <motion.div variants={fade} className="hidden md:flex items-center gap-3 max-w-[640px] mx-auto mt-4 font-mono text-sm">
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden><path d="M11 1 1 6l10 5z" fill="currentColor" /></svg>
+            <span className="flex-1 h-px bg-current" />
+            <span>3+ years in production</span>
+            <span className="flex-1 h-px bg-current" />
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden><path d="m1 1 10 5-10 5z" fill="currentColor" /></svg>
           </motion.div>
         </div>
-      </SlideShell>
-
-      <div className="hidden md:block absolute inset-x-0 bottom-[84px] z-10 -rotate-[1.2deg] bg-deep py-2.5 text-white">
-        <Marquee items={techs} itemClass="font-display text-2xl px-6 after:content-['✦'] after:text-lilac after:ml-12" />
       </div>
-    </>
+    </Sheet>
   );
 }
