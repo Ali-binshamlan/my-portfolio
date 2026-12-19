@@ -9,11 +9,11 @@ export default function Education() {
       </GiantWord>
       <div className="relative max-w-[1200px] mx-auto w-full">
         <SheetTitle>Education</SheetTitle>
-        <motion.p variants={fade} className="text-base md:text-lg text-accent font-medium">
-          2025
-        </motion.p>
-        <WordReveal as="h3" className="font-display text-3xl md:text-5xl mt-1 leading-tight max-w-3xl" delay={0.9} text="Bachelor's Degree in Computer Engineering" />
-        <WordReveal className="mt-3 text-xl md:text-2xl text-ink/70" delay={1.5} text="Hadramout University, Yemen" />
+        <motion.div variants={fade} className="max-w-3xl rounded-[28px] bg-white ring-1 ring-line p-6 md:p-10 shadow-[0_24px_50px_-34px_rgba(27,36,51,.45)]">
+          <p className="inline-flex rounded-full bg-soft px-3.5 py-1 text-sm md:text-base text-accent font-medium">2025</p>
+          <WordReveal as="h3" className="font-display text-3xl md:text-5xl mt-3 leading-tight" delay={0.9} text="Bachelor's Degree in Computer Engineering" />
+          <WordReveal className="mt-3 text-xl md:text-2xl text-ink/70" delay={1.5} text="Hadramout University, Yemen" />
+        </motion.div>
       </div>
     </Sheet>
   );

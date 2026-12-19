@@ -39,9 +39,9 @@ export default function About() {
             delay={0.9}
             text="Software Engineer with 3+ years of experience building production-level web applications. I have delivered AI platforms, admin dashboards, and consumer websites for clients remotely and in a full-time role at an environmental consulting firm."
           />
-          <motion.dl variants={fade} className="mt-8 md:mt-12 grid grid-cols-3 gap-4 md:gap-10 max-w-2xl">
+          <motion.dl variants={fade} className="mt-8 md:mt-12 grid grid-cols-3 gap-3 md:gap-5 max-w-2xl">
             {facts.map(([a, b]) => (
-              <div key={b}>
+              <div key={b} className="rounded-2xl md:rounded-3xl bg-white ring-1 ring-line px-4 py-4 md:px-6 md:py-5 shadow-[0_18px_40px_-30px_rgba(27,36,51,.4)]">
                 <dt className="font-display text-2xl md:text-4xl text-accent tabular-nums">
                   <CountUp {...a} />
                 </dt>

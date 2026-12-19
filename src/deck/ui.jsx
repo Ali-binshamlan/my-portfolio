@@ -42,7 +42,7 @@ export function Chip({ children, className = "" }) {
 
 export function Sheet({ children, className = "" }) {
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show" className={`relative h-full w-full pt-[96px] pb-[96px] md:pb-[84px] px-6 md:px-16 lg:px-28 flex flex-col justify-center ${className}`}>
+    <motion.div variants={stagger} initial="hidden" animate="show" className={`relative h-full w-full pt-[40px] md:pt-[56px] pb-[88px] md:pb-[88px] px-6 md:px-16 lg:px-28 flex flex-col justify-center ${className}`}>
       {children}
     </motion.div>
   );

@@ -52,14 +52,14 @@ export default function Contact() {
           <motion.div variants={fade} className="order-2 md:order-1">
             <Form />
           </motion.div>
-          <motion.ul variants={fade} className="order-1 md:order-2 border-t border-line">
+          <motion.ul variants={fade} className="order-1 md:order-2 rounded-[28px] bg-white ring-1 ring-line p-2 md:p-3 shadow-[0_24px_50px_-34px_rgba(27,36,51,.45)]">
             {links.map(({ label, value, href, icon: Icon }, i) => (
-              <li key={label} className={`border-b border-line ${i === 4 ? "hidden md:block" : ""}`}>
+              <li key={label} className={i === 4 ? "hidden md:block" : ""}>
                 <a
                   href={href}
                   target={href.startsWith("http") || href.endsWith(".pdf") ? "_blank" : undefined}
                   rel="noopener noreferrer"
-                  className="group grid grid-cols-[1.6rem_5.4rem_1fr] md:grid-cols-[2rem_8rem_1fr] items-center gap-2 py-2.5 md:py-3.5 hover:text-accent px-1 transition-colors"
+                  className="group grid grid-cols-[1.6rem_5.4rem_1fr] md:grid-cols-[2rem_8rem_1fr] items-center gap-2 py-2.5 md:py-3.5 hover:bg-soft hover:text-accent rounded-2xl px-3 transition-colors"
                 >
                   <Icon className="text-lg md:text-xl" />
                   <span className="text-sm md:text-base text-ink/55">{label}</span>

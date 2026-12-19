@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
-import { FaHome, FaUser, FaBriefcase, FaLaptopCode, FaCode, FaGraduationCap, FaEnvelope } from "react-icons/fa";
 import { DeckContext } from "./context";
 import Home from "./slides/Home";
 import About from "./slides/About";
@@ -13,16 +12,15 @@ import Contact from "./slides/Contact";
 import Loader from "./Loader";
 
 export const slides = [
-  { id: "home", label: "Home", icon: FaHome, bg: "#fbfcfe", C: Home },
-  { id: "about", label: "About", icon: FaUser, bg: "#e8eeff", C: About },
-  { id: "experience", label: "Experience", icon: FaBriefcase, bg: "#fff3d1", C: Experience },
-  { id: "projects", label: "Projects", icon: FaLaptopCode, bg: "#e3f6ea", C: Projects },
-  { id: "skills", label: "Skills", icon: FaCode, bg: "#ffe6df", C: Skills },
-  { id: "education", label: "Education", icon: FaGraduationCap, bg: "#eee9ff", C: Education },
-  { id: "contact", label: "Contact", icon: FaEnvelope, bg: "#fbfcfe", C: Contact },
+  { id: "home", label: "Home", bg: "#fbfcfe", C: Home },
+  { id: "about", label: "About", bg: "#e8eeff", C: About },
+  { id: "experience", label: "Experience", bg: "#fff3d1", C: Experience },
+  { id: "projects", label: "Projects", bg: "#e3f6ea", C: Projects },
+  { id: "skills", label: "Skills", bg: "#ffe6df", C: Skills },
+  { id: "education", label: "Education", bg: "#eee9ff", C: Education },
+  { id: "contact", label: "Contact", bg: "#fbfcfe", C: Contact },
 ];
 
-const CV_URL = "/Ali-Bin-Shamlan_CV.pdf";
 const idxFromHash = (h) => Math.max(0, slides.findIndex((s) => s.id === h.replace("#", "")));
 const BOOT_KEY = "portfolio-booted";
 const wasBooted = () => {
@@ -128,25 +126,6 @@ export default function Deck() {
           </motion.section>
         </AnimatePresence>
 
-        {/* الشريط العلوي */}
-        <header className="fixed top-5 md:top-6 inset-x-6 md:inset-x-10 z-50 flex items-center justify-between gap-4">
-          <button onClick={() => go(0)} aria-label="Go to home" className="flex items-center gap-3">
-            <img src="/avatar-nav.jpg" alt="" className="w-10 h-10 rounded-full object-cover" />
-            <span className="font-semibold text-lg tracking-tight">Ali Bin Shamlan</span>
-          </button>
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
-            {slides.map((s, i) => (
-              <button key={s.id} onClick={() => go(i)} aria-current={i === index ? "page" : undefined} className="relative px-4 py-2 text-[15px] text-ink/60 hover:text-ink aria-[current=page]:text-ink aria-[current=page]:font-medium">
-                {s.label}
-                {i === index && <motion.span layoutId="nav-dot" className="absolute left-1/2 -translate-x-1/2 -bottom-0.5 w-1.5 h-1.5 rounded-full bg-accent" />}
-              </button>
-            ))}
-          </nav>
-          <a href={CV_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full bg-ink text-white px-5 py-2 text-sm md:text-base font-medium hover:bg-accent transition-colors">
-            Résumé
-          </a>
-        </header>
-
         {/* كبسولة التقدم (سطح المكتب): تمتلئ مع الانتقال بين الأقسام وتعرض النسبة */}
         <div className="hidden md:flex fixed bottom-7 left-10 z-40 items-center" role="progressbar" aria-label="Progress through the site" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
           <div className="relative h-11 w-44 rounded-full bg-white/80 ring-1 ring-line overflow-hidden">
@@ -173,24 +152,24 @@ export default function Deck() {
           ))}
         </div>
 
-        {/* شريط سفلي (الجوال) */}
-        <nav aria-label="Sections" className="md:hidden fixed bottom-4 inset-x-4 z-50 rounded-full bg-white/95 backdrop-blur ring-1 ring-line" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-          <ul className="grid grid-cols-7">
-            {slides.map((s, i) => {
-              const Icon = s.icon;
-              const on = i === index;
-              return (
-                <li key={s.id}>
-                  <button onClick={() => go(i)} aria-label={s.label} aria-current={on ? "page" : undefined} className="w-full grid place-items-center py-2.5">
-                    <span className={`grid place-items-center w-9 h-9 rounded-full ${on ? "bg-accent text-white" : "text-ink/45"}`}>
-                      <Icon size={14} />
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {/* تنقل الجوال: أسهم وكبسولة تقدم */}
+        <div className="md:hidden fixed bottom-5 inset-x-5 z-50 flex items-center justify-between" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+          <button onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous section" className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-line disabled:opacity-30">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: "scaleX(-1)" }}>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+          <div className="relative h-11 w-40 rounded-full bg-white/80 ring-1 ring-line overflow-hidden" role="progressbar" aria-label="Progress through the site" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <motion.div className="absolute inset-y-0 left-0 min-w-[3.6rem] rounded-full bg-accent flex items-center justify-end pr-3.5" initial={false} animate={{ width: `${pct}%` }} transition={{ duration: 0.95, ease: [0.76, 0, 0.24, 1] }}>
+              <span className="text-sm font-medium tabular-nums text-white">{pct}%</span>
+            </motion.div>
+          </div>
+          <button onClick={() => go(index + 1)} disabled={index === slides.length - 1} aria-label="Next section" className="grid place-items-center w-11 h-11 rounded-full bg-white ring-1 ring-line disabled:opacity-30">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
 
         <AnimatePresence>{!booted && <Loader onDone={finishBoot} />}</AnimatePresence>
       </div>
