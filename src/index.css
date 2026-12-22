@@ -1,25 +1,26 @@
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-sans/400";
-@import "@fontsource/ibm-plex-sans/500";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/host-grotesk";
 
 @theme {
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "IBM Plex Sans", sans-serif;
-  --color-ink: #11151c;
-  --color-wire: #2c3cff;
+  --font-sans: "Host Grotesk Variable", system-ui, sans-serif;
+  --color-night: #07181b;
+  --color-sun: #ffd9a4;
 }
 
-/* شاشة واحدة بدون تمرير: المشهد نفسه هو الذي يتغير */
+/* العرضي: النص يساراً. الطولي: النص أسفل علي */
+@custom-variant wide (@media (min-aspect-ratio: 1/1));
+@custom-variant narrow (@media not all and (min-aspect-ratio: 1/1));
+@custom-variant short (@media (min-aspect-ratio: 1/1) and (max-height: 520px));
+
+/* شاشة واحدة بدون تمرير: العجلة تحرّك علي داخل المشهد */
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: #f3f4f6;
-  color: var(--color-ink);
+  background: #23787a;
+  color: #fff;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  touch-action: manipulation;
+  touch-action: none;
 }
-.font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; }
-::selection { background: #2c3cff; color: #fff; }
-:focus-visible { outline: 3px solid #2c3cff; outline-offset: 3px; }
+::selection { background: var(--color-sun); color: var(--color-night); }
+:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 3px; }
 button { cursor: pointer; }

@@ -1,10 +1,10 @@
 import { MotionConfig } from "framer-motion";
-import Sim from "./sim/Sim";
+import Flight from "./flight/Flight";
 
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <Sim />
+      <Flight />
     </MotionConfig>
   );
 }
