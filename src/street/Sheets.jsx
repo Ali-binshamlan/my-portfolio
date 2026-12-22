@@ -180,7 +180,7 @@ const ICONS = {
   contact: "M24 4V45M10 9H34L40 14L34 19H10ZM38 24H15L9 29L15 34H38Z",
 };
 
-export function MapSheet({ place, go, onClose, onSummary, found }) {
+export function MapSheet({ place, go, onClose, onSummary, onTour, found }) {
   return (
     <Sheet label={T.map} onClose={onClose} className="h-fit w-[min(92vw,58rem)]">
       <div className="max-h-[94svh] touch-pan-y overflow-y-auto overscroll-contain px-6 py-7 tiny:py-5 md:px-10 md:py-9 short:px-5 short:py-4">
@@ -237,11 +237,16 @@ export function MapSheet({ place, go, onClose, onSummary, found }) {
           </ul>
         </nav>
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 tiny:mt-3 tiny:gap-y-2.5 short:mt-2 short:gap-x-4">
-          <div className="flex gap-2.5">
-            <Button onClick={onSummary} seed={76}>
+          <div className="flex flex-wrap gap-2.5 tiny:gap-1.5">
+            <Button onClick={onTour} seed={77} className="tiny:!px-2 tiny:!text-base">
+              {T.tour}
+            </Button>
+            <Button onClick={onSummary} seed={76} className="tiny:!px-2 tiny:!text-base">
               {T.summary}
             </Button>
-            <Button href={CV_URL}>{T.resume}</Button>
+            <Button href={CV_URL} className="narrow:!hidden short:!hidden">
+              {T.resume}
+            </Button>
           </div>
           {found && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">

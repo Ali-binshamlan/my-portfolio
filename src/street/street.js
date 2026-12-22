@@ -42,7 +42,7 @@ function curve(keys) {
 
 export async function createStreet(
   canvas,
-  { signal, start, reduced, night, found, onFind, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onCat, onFail },
+  { signal, start, reduced, night, found, onFind, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onCat, onWings, onFail },
 ) {
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
   // الأجهزة الضعيفة تبدأ بدقة أقل
@@ -324,6 +324,12 @@ export async function createStreet(
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
     if (hit.piece !== undefined) return void (world.pieces.collect(hit.piece) && onFind(hit.piece));
+    if (hit.greet) {
+      hit.greet();
+      if (!reduced && st.there && !st.trick) st.trick = { name: "wave", t: 0, landed: false };
+      return;
+    }
+    if (hit.scare) return void (reduced || hit.scare());
     if (hit.cat) {
       cat.pet();
       return onCat();
@@ -566,6 +572,7 @@ export async function createStreet(
     pose(dt, k);
     shoot(dt, k);
     live(dt);
+    if (world.life.update(dt, st.time, hero.position, Math.abs(st.v), reduced)) onWings();
     world.pieces.update(dt, st.time, cam);
     paintBrush();
     pipe.render(scene, cam);

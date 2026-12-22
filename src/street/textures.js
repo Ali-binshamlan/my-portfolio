@@ -739,3 +739,244 @@ export const boardTex = (i, t, c) =>
     },
     null,
   );
+// جيران الحارة: خمسة وجوه مختلفة
+const NEIGHBOURS = [
+  { skin: "#b77b52", coat: "#fbf6ea", hat: "turban", beard: "#f4f1ea" },
+  { skin: "#c98f63", coat: "#e4572e", hat: "tails", hair: "#2b2222" },
+  { skin: "#c08457", coat: "#2f9aa0", hat: "scarf", scarf: "#8c5bd6" },
+  { skin: "#a96e47", coat: "#f3b61f", hat: "curls", hair: "#2b2222" },
+  { skin: "#bb8054", coat: "#2f62d8", hat: "cap", beard: "#33282a" },
+];
+const oval = (x, y, a, b, from = 0, to = Math.PI * 2, n = 26) =>
+  Array.from({ length: n + 1 }, (_, k) => {
+    const t = from + ((to - from) * k) / n;
+    return [x + Math.cos(t) * a, y + Math.sin(t) * b];
+  });
+const patch = (D, pts, c, lw = 7) => {
+  D.wipe(pts);
+  D.poly(pts, c);
+  D.path([...pts, pts[0]], lw, 0.95, 2);
+};
+const dot = (D, x, y, a, b, c = "#16181e") => {
+  for (const g of [D.i, D.p]) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(x, y, a, b, 0, 0, 7);
+    g.fill();
+  }
+};
+export const neighbourTex = (k) =>
+  sheet(
+    512,
+    640,
+    840 + k,
+    (D) => {
+      const { skin, coat, hat, beard, hair, scarf } = NEIGHBOURS[k];
+      if (hat === "tails") for (const s of [-1, 1]) patch(D, oval(256 + s * 158, 262, 46, 78), hair);
+      if (hat === "scarf") patch(D, oval(256, 250, 170, 208), scarf);
+      patch(
+        D,
+        [
+          [70, 636],
+          [84, 520],
+          [150, 458],
+          [256, 440],
+          [362, 458],
+          [428, 520],
+          [442, 636],
+        ],
+        coat,
+      );
+      if (hat !== "scarf")
+        patch(
+          D,
+          [
+            [212, 380],
+            [300, 380],
+            [306, 456],
+            [256, 492],
+            [206, 456],
+          ],
+          skin,
+          5,
+        );
+      if (hat === "curls")
+        for (let j = 0; j < 9; j++) patch(D, oval(256 + Math.cos(Math.PI * (1 + j / 8)) * 118, 196 + Math.sin(Math.PI * (1 + j / 8)) * 96, 50, 48), hair, 4);
+      patch(D, oval(256, 268, hat === "scarf" ? 112 : 124, 142), skin);
+      if (hat !== "scarf") for (const s of [-1, 1]) patch(D, oval(256 + s * 126, 278, 20, 30), skin, 5);
+      if (beard && hat === "turban") {
+        patch(D, [...oval(256, 300, 122, 150, 0.05, Math.PI - 0.05), [170, 330], [256, 352], [342, 330]], beard, 5);
+        for (let j = 0; j < 6; j++) D.line(196 + j * 24, 372, 200 + j * 22, 420, 3, 0.6);
+      }
+      if (beard)
+        patch(
+          D,
+          [
+            [204, 330],
+            [256, 308],
+            [308, 330],
+            [290, 342],
+            [256, 332],
+            [222, 342],
+          ],
+          beard,
+          4,
+        );
+      for (const s of [-1, 1]) {
+        dot(D, 256 + s * 48, 254, 12, 17);
+        dot(D, 256 + s * 48 + 4, 247, 4, 5, "#fff");
+        D.path(
+          [
+            [256 + s * 72, 218],
+            [256 + s * 50, 206],
+            [256 + s * 26, 214],
+          ],
+          6,
+        );
+        D.p.fillStyle = "rgba(228,87,46,.28)";
+        D.p.beginPath();
+        D.p.ellipse(256 + s * 78, 302, 24, 15, 0, 0, 7);
+        D.p.fill();
+      }
+      D.path(
+        [
+          [256, 258],
+          [270, 294],
+          [250, 298],
+        ],
+        4,
+      );
+      const mouth = oval(256, beard ? 348 : 330, 42, 30, 0.1, Math.PI - 0.1, 12);
+      patch(D, mouth, "#fff", 5);
+      if (hat === "tails") patch(D, [...oval(256, 214, 128, 96, Math.PI, Math.PI * 2), [330, 176], [256, 196], [182, 176]], hair);
+      if (hat === "turban") {
+        patch(D, oval(256, 150, 146, 66), "#fbf6ea");
+        D.path(oval(256, 190, 150, 78, Math.PI * 1.1, Math.PI * 1.75, 10), 4);
+        D.path(oval(226, 170, 130, 60, Math.PI * 1.25, Math.PI * 1.95, 10), 4);
+        D.path(
+          Array.from({ length: 9 }, (_, j) => [124 + j * 33, 186 + (j % 2) * 12]),
+          4,
+          0.8,
+        );
+      }
+      if (hat === "cap") {
+        patch(D, [...oval(256, 188, 126, 92, Math.PI, Math.PI * 2), [382, 204], [130, 204]], "#fbf6ea");
+        D.path(
+          Array.from({ length: 13 }, (_, j) => [138 + j * 19.6, 190 - (j % 2) * 22]),
+          4,
+          0.8,
+        );
+      }
+      if (hat === "scarf") {
+        D.path(oval(256, 268, 132, 160, Math.PI * 1.1, Math.PI * 1.9, 12), 4, 0.7);
+        patch(
+          D,
+          [
+            [142, 400],
+            [256, 420],
+            [370, 400],
+            [400, 470],
+            [256, 540],
+            [112, 470],
+          ],
+          scarf,
+          6,
+        );
+      }
+      if (hat === "turban" || hat === "cap") {
+        D.line(256, 500, 256, 636, 4, 0.8);
+        for (const y of [530, 580]) dot(D, 270, y, 6, 6);
+      }
+    },
+    null,
+  );
+export const armTex = (k) =>
+  sheet(
+    200,
+    400,
+    860 + k,
+    (D) => {
+      const { skin, coat } = NEIGHBOURS[k];
+      for (let j = 0; j < 4; j++) {
+        const x = 62 + j * 25;
+        patch(
+          D,
+          [
+            [x - 11, 92],
+            [x - 14 + j * 2, 26 + Math.abs(j - 1.5) * 9],
+            [x + 8 + j * 2, 24 + Math.abs(j - 1.5) * 9],
+            [x + 12, 92],
+          ],
+          skin,
+          5,
+        );
+      }
+      patch(D, oval(100, 118, 52, 48), skin, 6);
+      patch(
+        D,
+        [
+          [60, 168],
+          [142, 168],
+          [168, 396],
+          [36, 396],
+        ],
+        coat,
+        7,
+      );
+      D.line(56, 196, 146, 196, 4, 0.8);
+    },
+    null,
+  );
+// راية قماش للمناسبات الوطنية: مثلثات ومعينات بدون شعارات
+export const clothTex = (kind) => {
+  const [main, light, third] = kind === "founding" ? ["#8c2f2b", "#f6e7c8", "#1f6b45"] : ["#1f8a4c", "#ffffff", "#ffffff"];
+  return sheet(
+    400,
+    976,
+    880,
+    (D) => {
+      const o = [
+        [8, 6],
+        [392, 6],
+        [392, 966],
+        [200, 860],
+        [8, 966],
+      ];
+      patch(D, o, main, 9);
+      for (const y of [70, 640]) {
+        D.fill(12, y, 376, 120, light);
+        D.line(10, y, 390, y, 5);
+        D.line(10, y + 120, 390, y + 120, 5);
+        for (let j = 0; j < 5; j++) {
+          const x = 14 + j * 75;
+          const t = [
+            [x, y + 114],
+            [x + 37, y + 14],
+            [x + 74, y + 114],
+          ];
+          D.poly(t, j % 2 ? main : kind === "founding" ? third : main);
+          D.path([...t, t[0]], 4);
+        }
+      }
+      for (const [y, s] of [
+        [300, 74],
+        [510, 74],
+      ]) {
+        for (const [m, c] of [
+          [1, light],
+          [0.5, kind === "founding" ? third : main],
+        ]) {
+          const d = [
+            [200, y - s * m],
+            [200 + s * 1.5 * m, y],
+            [200, y + s * m],
+            [200 - s * 1.5 * m, y],
+          ];
+          D.poly(d, c);
+          D.path([...d, d[0]], 4);
+        }
+      }
+    },
+    null,
+  );
+};

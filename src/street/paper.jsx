@@ -49,6 +49,11 @@ export function Button({ href, main, seed = 3, className = "", children, ...rest
   );
 }
 
+export const Play = ({ on }) => (
+  <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+    <path d={on ? "M6.200 5.100L9.800 4.900L9.900 19L6 19.200ZM14.100 4.900L17.900 5.100L17.800 19.100L14.200 19Z" : "M7 4.600L19 12.100L6.800 19.500Z"} />
+  </svg>
+);
 export const Arrow = ({ turn = 0 }) => (
   <svg
     aria-hidden

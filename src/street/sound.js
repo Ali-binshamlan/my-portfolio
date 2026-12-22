@@ -68,6 +68,12 @@ export function createSound() {
       out.gain.setTargetAtTime(v ? 0.9 : 0, ctx.currentTime, 0.05);
       chirp();
     },
+    // رفرفة الحمام
+    wings() {
+      if (!on || ctx.state !== "running") return;
+      for (let k = 0; k < 16; k++)
+        burst(ctx.currentTime + k * 0.055 + Math.random() * 0.02, { from: 700 + Math.random() * 500, q: 0.7, gain: 0.9 * (1 - k / 18), length: 0.05 });
+    },
     step(run) {
       if (!on || ctx.state !== "running") return;
       const t = ctx.currentTime;

@@ -45,6 +45,10 @@ button { cursor: pointer; }
 .card-in { animation: card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .card-out { animation: card-out 0.22s ease-in both; }
 
+@keyframes tour-fill { from { transform: scaleX(0); } }
+.tour-fill { animation: tour-fill linear both; transform-origin: left; }
+[dir="rtl"] .tour-fill { transform-origin: right; }
+
 dialog::backdrop { background: rgb(22 24 30 / 0.38); }
 dialog[open] { animation: sheet-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 

@@ -5,6 +5,9 @@ import { visit } from "../analytics";
 import { T, works } from "./content";
 import { Arrow, Button, Dials, Rip, Sky, Speaker } from "./paper";
 import Found from "./Found";
+import { occasion } from "./occasion";
+import Tour from "./Tour";
+import { STAY, TOUR } from "./route-tour";
 import { firstOf, isMissing, isSummary, lang, LAST, pathOf, stopOf, stops, summaryPath } from "./route";
 import { Details, MapSheet, Summary } from "./Sheets";
 import { createSound } from "./sound";
@@ -40,7 +43,20 @@ export default function Street() {
   const [fold, setFold] = useState(false);
   const [menu, setMenu] = useState(false);
 
+  // جولة تلقائية: علي يمشي بالزائر على أهم المحطات. أي تنقل من الزائر ينهيها
+  const [tour, setTour] = useState(null);
+  const goal = useRef(null);
+  const mapButton = useRef(null);
+  const endTour = useCallback(() => {
+    goal.current = null;
+    setTour(null);
+  }, []);
+
   const heading = useCallback((i) => {
+    if (goal.current !== null && goal.current !== i) {
+      goal.current = null;
+      setTour(null);
+    }
     setAt(i);
     place.current = i;
     window.history.replaceState(window.history.state, "", pathOf(i));
@@ -160,6 +176,7 @@ export default function Street() {
             sound.current?.rip();
           },
           onCat: () => sound.current?.meow(),
+          onWings: () => sound.current?.wings(),
           onStep: (run) => sound.current?.step(run),
           onOpen: (i) => openSheet({ details: i }),
           onFail: fail,
@@ -207,12 +224,39 @@ export default function Street() {
     go(wish);
     setWish(null);
   }, [wish, ready, sheet, go]);
+
+  const startTour = () => {
+    goal.current = TOUR[0];
+    setTour({ k: 0, paused: false });
+    leaveTo(TOUR[0]);
+  };
+  // وقف علي عند المحطة وظهرت بطاقتها
+  const resting = !!tour && !tour.paused && !sheet && !shut && !!card && !card.out && card.i === TOUR[tour.k];
+  useEffect(() => {
+    if (!resting) return;
+    const t = setTimeout(() => {
+      const k = tour.k + 1;
+      if (k === TOUR.length) return endTour();
+      goal.current = TOUR[k];
+      setTour({ k, paused: false });
+      go(TOUR[k]);
+    }, STAY);
+    return () => clearTimeout(t);
+  }, [resting, tour, go, endTour]);
+  // انتهت الجولة واختفت أزرارها: يرجع التركيز لزر الخريطة
+  const touring = !!tour;
+  const toured = useRef(false);
+  useEffect(() => {
+    if (toured.current && !touring && document.activeElement === document.body) mapButton.current?.focus({ preventScroll: true });
+    toured.current = touring;
+  }, [touring]);
   useEffect(() => {
     if (!ready || sheet) return;
     const abort = new AbortController();
     const on = (type, fn) => window.addEventListener(type, fn, { passive: type !== "keydown", signal: abort.signal });
     let turned = 0;
     const walk = (m) => {
+      endTour();
       if (!failed) return street.current?.walk(m);
       if (Date.now() - turned < 700 || Math.abs(m) < 0.1) return;
       turned = Date.now();
@@ -231,7 +275,9 @@ export default function Street() {
       else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(k)) go(at - 1);
       else if (k === "Home") go(0);
       else if (k === "End") go(LAST);
+      else if (k === "Escape") endTour();
       else return;
+      if (k !== "Escape") endTour();
       e.preventDefault();
     });
     let p = null;
@@ -246,7 +292,7 @@ export default function Street() {
     });
     on("touchend", () => (p = null));
     return () => abort.abort();
-  }, [ready, sheet, failed, at, go]);
+  }, [ready, sheet, failed, at, go, endTour]);
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-paper">
@@ -262,20 +308,21 @@ export default function Street() {
             {...card}
             fold={fold}
             setFold={setFold}
-            go={go}
+            tour={startTour}
             open={(i) => openSheet({ details: i })}
             summary={() => openSheet({ summary: true })}
             onCover={cover}
-            note={missing && card.i === first ? T.missing : null}
+            note={missing && card.i === first ? T.missing : card.i === 0 && occasion ? T.greet[occasion] : null}
           />
         )}
       </div>
-      {ready && (
+      {ready && tour && <Tour k={tour.k} paused={tour.paused} resting={resting} toggle={() => setTour({ ...tour, paused: !tour.paused })} end={endTour} />}
+      {ready && !tour && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 short:bottom-3 short:left-auto short:right-3 short:translate-x-0 short:flex-col">
           <Button onClick={() => go(at - 1)} disabled={at === 0} aria-label={T.prev} seed={41} className="w-12 !px-0">
             <Arrow turn={180} />
           </Button>
-          <Button onClick={() => openSheet({ map: true })} seed={42}>
+          <Button ref={mapButton} onClick={() => openSheet({ map: true })} seed={42}>
             {T.map}
           </Button>
           <Button onClick={() => go(at + 1)} disabled={at === LAST} aria-label={T.next} seed={43} className="w-12 !px-0">
@@ -321,7 +368,14 @@ export default function Street() {
         />
       )}
       {sheet?.map && (
-        <MapSheet place={stops[at].place} go={leaveTo} onClose={closeSheet} onSummary={() => openSheet({ summary: true })} found={failed ? null : found} />
+        <MapSheet
+          place={stops[at].place}
+          go={leaveTo}
+          onClose={closeSheet}
+          onSummary={() => openSheet({ summary: true })}
+          onTour={startTour}
+          found={failed ? null : found}
+        />
       )}
       {sheet?.summary && <Summary onClose={closeSheet} onDetails={(i) => openSheet({ details: i })} onProjects={() => leaveTo(firstOf("projects"))} />}
       {sheet?.details && <Details i={sheet.details} onClose={closeSheet} />}

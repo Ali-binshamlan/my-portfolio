@@ -7,6 +7,8 @@ import { firstOf, LAST, stops } from "./route";
 import * as T from "./textures";
 import { createPieces } from "./pieces";
 import { SYMBOLS } from "./symbols";
+import { buildDecor, PENNANTS } from "./decor";
+import { createLife } from "./life";
 
 const { LIME, WOOD, FLAGS } = T;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -154,6 +156,7 @@ export async function buildWorld(scene, tick, found) {
   };
   const flagGeo = new THREE.ShapeGeometry(new THREE.Shape([V2(-0.17, 0), V2(0.17, 0), V2(0, -0.42)]));
   const flagMats = FLAGS.map((color) => mat({ color, sway: 0.6 }));
+  const pennants = PENNANTS ? PENNANTS.map((color) => mat({ color, sway: 0.6 })) : flagMats;
   const workAt = at(firstOf("projects"));
   for (const [z, y] of [
     [8, 7.2],
@@ -162,7 +165,7 @@ export async function buildWorld(scene, tick, found) {
     [workAt + 13, 7.6],
     [workAt + 33, 7.2],
   ])
-    rope(V3(-3.1, y, -z), V3(3.1, y + 0.4, -z - 1.4), 0.7, 9, (p, k) => add(flagGeo, flagMats[k % 4], [p.x, p.y, p.z], [0, 0.2 * ((k % 3) - 1), 0]));
+    rope(V3(-3.1, y, -z), V3(3.1, y + 0.4, -z - 1.4), 0.7, 9, (p, k) => add(flagGeo, pennants[k % 4], [p.x, p.y, p.z], [0, 0.2 * ((k % 3) - 1), 0]));
   add(box(6.6, 2.1, 2.4), [face(1), face(1), lime, lime, sm(await draw(() => T.facade(40)), { rep: [1, 0.16] }), lime], [0, 9, -(workAt - 5.5)]);
 
   // ===== لوحة معلقة عند بداية كل قسم
@@ -355,6 +358,12 @@ export async function buildWorld(scene, tick, found) {
   add(plane(6.2, 2.58), sm(await draw(() => T.nameTex(text.big)), { flat: 1, cut: 2 }), [0, 4.3, 0], [0, 0, 0], name);
   add(plane(2.9, 0.57), sm(await draw(() => T.subTex(text.role)), { cut: 1, flat: 1 }), [0, 2.87, 0.2], [0, 0, 0], name);
   parts.name = name;
+
+  // ===== الزينة، ثم الحمام والجيران
+  const place = { scene, gate, rope, later, draw, stopAt: at, plazaAt, contactAt };
+  parts.sway.push(...(await buildDecor(place)));
+  parts.life = createLife(scene, place);
+  parts.hits.push(...parts.life.hits);
 
   // ===== الرموز المخفية
   parts.pieces = createPieces(scene, found, draw);
