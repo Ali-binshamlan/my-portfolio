@@ -17,6 +17,11 @@
 /* الطولي: البطاقة أسفل علي. القصير: جوال بالعرض */
 @custom-variant narrow (@media not all and (min-aspect-ratio: 1/1));
 @custom-variant short (@media (min-aspect-ratio: 1/1) and (max-height: 520px));
+/* الخريطة صف واحد في الشاشات العريضة والجوال بالعرض */
+@custom-variant row {
+  @media (min-width: 768px) { @slot; }
+  @media (max-width: 767.98px) and (min-aspect-ratio: 1/1) and (max-height: 520px) { @slot; }
+}
 @custom-variant tiny (@media (max-aspect-ratio: 1/1) and (max-height: 660px));
 
 /* شاشة واحدة بدون تمرير: العجلة تحرّك علي داخل الحارة */
@@ -46,9 +51,12 @@ dialog[open] { animation: sheet-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .shut .half { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .open .half:first-child { transform: translateX(-64vw) rotate(-7deg); }
 .open .half:nth-child(2) { transform: translateX(64vw) rotate(7deg); }
+/* سفاري يرسم خيطاً رفيعاً عند حافة الورقة، فنخفيها بعد ما تنفتح */
+.open .half { visibility: hidden; transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1), visibility 0s 0.8s; }
 
 @media (prefers-reduced-motion: reduce) {
   .card-in, .card-out, dialog[open] { animation-duration: 0.01s; }
-  .half { transition: opacity 0.3s; }
+  .half, .shut .half { transition: opacity 0.3s; }
+  .open .half { transition: opacity 0.3s, visibility 0s 0.3s; }
   .open .half:first-child, .open .half:nth-child(2) { transform: none; opacity: 0; }
 }

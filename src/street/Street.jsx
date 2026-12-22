@@ -4,33 +4,39 @@ import Card from "./Card";
 import { visit } from "../analytics";
 import { T, works } from "./content";
 import { Arrow, Button, Dials, Rip, Sky, Speaker } from "./paper";
-import { lang, LAST, pathOf, stopOf, stops } from "./route";
+import { isMissing, lang, LAST, pathOf, stopOf, stops } from "./route";
 import { Details, MapSheet } from "./Sheets";
 import { createSound } from "./sound";
 
 // تبدأ الحارة نهاراً، ويبقى اختيار الزائر لو بدّل اللغة
-const dark = window.sessionStorage.getItem("night") === "1";
+const isNight = () => window.sessionStorage.getItem("night") === "1";
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function Street() {
   const location = useLocation();
-  const [start] = useState(() => stopOf(location));
+  const [first] = useState(() => stopOf(location));
+  const [missing] = useState(() => isMissing(location));
+  // كل محاولة رسم: من أين تبدأ، وكم مرة انقطعت قبلها
+  const [run, setRun] = useState({ start: first, tries: 0 });
+  const { start, tries } = run;
   const [progress, setProgress] = useState(0);
   const [shut, setShut] = useState(true);
   const [failed, setFailed] = useState(false);
   const [at, setAt] = useState(start); // المحطة التي يتجه لها علي
   const [card, setCard] = useState(null);
   const [sheet, setSheet] = useState(null);
+  const place = useRef(start);
   const canvas = useRef(null);
   const street = useRef(null);
   const [noisy, setNoisy] = useState(false);
   const sound = useRef(null);
-  const [night, setNight] = useState(dark);
+  const [night, setNight] = useState(isNight);
   const [fold, setFold] = useState(false);
   const [menu, setMenu] = useState(false);
 
   const heading = useCallback((i) => {
     setAt(i);
+    place.current = i;
     window.history.replaceState(window.history.state, "", pathOf(i));
   }, []);
   useEffect(() => {
@@ -62,6 +68,20 @@ export default function Street() {
     const abort = new AbortController();
     const fail = (e) => {
       if (abort.signal.aborted) return;
+      // الجوال يوقف الرسم أحياناً لتوفير الذاكرة: نعيد بناء الحارة من نفس المكان لما يرجع الزائر
+      if (!e && tries < 2) {
+        abort.abort();
+        setShut(true);
+        setProgress(0);
+        setCard(null);
+        const again = () => {
+          if (document.hidden) return;
+          document.removeEventListener("visibilitychange", again);
+          setRun({ start: place.current, tries: tries + 1 });
+        };
+        document.addEventListener("visibilitychange", again);
+        return void setTimeout(again, 700);
+      }
       if (e) console.warn("3D scene unavailable:", e);
       setFailed(true);
       setProgress(101);
@@ -74,7 +94,7 @@ export default function Street() {
           signal: abort.signal,
           start,
           reduced,
-          night: dark,
+          night: isNight(),
           onProgress: (n) => !abort.signal.aborted && setProgress((o) => Math.max(o, n)),
           onReady: () =>
             setTimeout(() => {
@@ -104,8 +124,9 @@ export default function Street() {
       abort.abort();
       street.current = null;
     };
-  }, [start, heading, show, openSheet]);
+  }, [start, tries, heading, show, openSheet]);
 
+  const cover = useCallback((px) => street.current?.setCover(px), []);
   useEffect(() => street.current?.pause(!!sheet), [sheet]);
   useEffect(() => {
     street.current?.setNight(night);
@@ -176,10 +197,21 @@ export default function Street() {
       {failed ? (
         <img src={`/street/still-${lang}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+        <canvas key={tries} ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
       )}
-      <div className="pointer-events-none absolute inset-0">
-        {card && <Card key={`${card.i}`} {...card} fold={fold} setFold={setFold} go={go} open={(i) => openSheet({ details: i })} />}
+      <div aria-live="polite" className="pointer-events-none absolute inset-0">
+        {card && (
+          <Card
+            key={`${card.i}`}
+            {...card}
+            fold={fold}
+            setFold={setFold}
+            go={go}
+            open={(i) => openSheet({ details: i })}
+            onCover={cover}
+            note={missing && card.i === first ? T.missing : null}
+          />
+        )}
       </div>
       {ready && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 short:bottom-3 short:left-auto short:right-3 short:translate-x-0 short:flex-col">

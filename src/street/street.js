@@ -165,6 +165,9 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   let ratio = Math.min(window.devicePixelRatio || 1, weak ? 1 : phone ? 2 : 1.5);
   let track;
   let shift = 0;
+  let cover = 0; // كم تغطي البطاقة من أسفل الشاشة
+  const V = new THREE.Vector3();
+  const lift = { zoom: 1, up: 0 };
   const layout = () => {
     const nar = 1 - smoothstep(W / H, 0.7, 1.25);
     const m = (a, b) => lerp(a, b, nar);
@@ -404,7 +407,9 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     mixer.update(0);
     // القطة بجانب علي من جهة الوسط، وخلفه لما يمشي
     const { side } = stops[st.i];
-    cat.update(dt, st.time, k[1] + (side || 1) * (W < H ? 0.5 : 0.72), z + 0.35 + mv * 0.25);
+    // في الشاشة العريضة تجلس في الجهة الخارجية، بعيداً عن أزرار التنقل
+    const by = W < H ? (side || 1) * 0.5 : side ? -side * 0.74 : place === "contact" ? 1.95 : 0.86;
+    cat.update(dt, st.time, k[1] + by, z + 0.35 + mv * 0.25);
   };
 
   const shoot = (dt, k) => {
@@ -442,7 +447,24 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     cam.up.set(0, 1, 0);
     cam.lookAt(...at);
     cam.updateProjectionMatrix();
-    cam.projectionMatrix.elements[9] -= shift * (world.gate.visible ? 0.5 : 1);
+    let up = shift;
+    if (shift && cover) {
+      // الجوال: نرفع المشهد حتى تظهر قدما علي فوق البطاقة، ونبعده قليلاً لو ضاق المكان
+      const { place } = stops[st.i];
+      const ndc = (y, z) => V.set(cam.position.x, y, z).project(cam).y;
+      const feet = ndc(-0.06, -st.s + 0.1);
+      const top = place === "home" ? ndc(4.75, -9.2) : place === "contact" ? ndc(3.3, -st.s - 0.7) : place === "skills" ? feet + 1 : ndc(4.5, -st.s - 1);
+      const floor = -1 + (2 * cover) / H + 0.05;
+      const zoom = clamp((0.93 - floor) / (top - feet), place === "home" ? 0.56 : 0.7, 1);
+      lift.zoom = damp(lift.zoom, zoom, reduced ? 99 : 3.5, dt);
+      lift.up = damp(lift.up || shift, clamp(floor - feet * zoom, 0, 1), reduced ? 99 : 3.5, dt);
+      up = lift.up;
+      const e = cam.projectionMatrix.elements;
+      const mix = world.gate.visible ? smoothstep(st.intro / INTRO, 0.5, 1) : 1;
+      e[0] *= lerp(1, lift.zoom, mix);
+      e[5] *= lerp(1, lift.zoom, mix);
+    }
+    cam.projectionMatrix.elements[9] -= up * (world.gate.visible ? 0.5 : 1);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     if (stops[st.i].place === "skills" || stops[st.i].place === "contact") far = 1.7;
     st.far = damp(st.far ?? far, far, 2, dt);
@@ -493,9 +515,13 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
 
   // لو الجهاز بطيء نقلل الدقة خطوة خطوة
   let slow = 0;
+  let before = 0;
   let count = 0;
   const watch = (ms) => {
-    if (ms > 200) return;
+    // توقف واحد طويل لا يعني أن الجهاز بطيء، لكن توقفين متتاليين نعم
+    const lone = ms > 200 && before < 100;
+    before = ms;
+    if (lone || ms > 1500) return;
     slow += ms;
     if (++count < 45) return;
     if (slow / count > 23 && ratio > 0.6 && !api.locked) {
@@ -511,7 +537,9 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     const ms = now - last;
     if (paused && ms < 400) return;
     last = now;
-    const dt = Math.min(0.05, ms / 1000);
+    // الوقت الفعلي، حتى لا تصير الحركة بطيئة على الأجهزة الضعيفة
+    const dt = Math.min(0.1, ms / 1000);
+    if (!st.hold && !paused && st.intro < INTRO) st.intro += clamp(ms / 1000 - dt, 0, 0.3);
     if (!st.hold && !paused) watch(ms);
     step(reduced ? 0.05 : dt);
   };
@@ -536,6 +564,9 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     step,
     begin() {
       st.hold = false;
+    },
+    setCover(px) {
+      cover = px;
     },
     pause(on) {
       paused = on;

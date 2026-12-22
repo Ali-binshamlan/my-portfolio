@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { CV_URL, T, works } from "./content";
 import { Button, Outline } from "./paper";
 import { firstOf, PLACES, stops } from "./route";
@@ -7,7 +7,8 @@ import shots from "./shots.json";
 // ورقة تنفتح فوق الحارة. <dialog> يتكفل بـ Esc وحصر التركيز
 function Sheet({ label, onClose, className, children }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // قبل إزالة الورقة من الصفحة، حتى يرجع التركيز للزر الذي فتحها
+  useLayoutEffect(() => {
     const d = ref.current;
     d.showModal();
     return () => d.close();
@@ -100,10 +101,10 @@ const ICONS = {
 export function MapSheet({ place, go, onClose }) {
   return (
     <Sheet label={T.map} onClose={onClose} className="h-fit w-[min(92vw,58rem)]">
-      <div className="px-6 py-7 tiny:py-5 md:px-10 md:py-9">
+      <div className="max-h-[94svh] touch-pan-y overflow-y-auto overscroll-contain px-6 py-7 tiny:py-5 md:px-10 md:py-9 short:px-5 short:py-4">
         <h2 className="font-sign text-4xl leading-none rtl:leading-tight">{T.map}</h2>
-        <nav className="relative mt-7 tiny:mt-5">
-          <svg aria-hidden viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-x-[8%] top-6 hidden h-10 w-[84%] md:block">
+        <nav className="relative mt-7 tiny:mt-5 short:mt-4">
+          <svg aria-hidden viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-x-[8%] top-6 hidden h-10 w-[84%] row:block short:top-3">
             <path
               d="M0 10C12 0 18 20 30 11S52 2 62 11S88 18 100 8"
               fill="none"
@@ -114,7 +115,7 @@ export function MapSheet({ place, go, onClose }) {
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          <ul className="relative grid gap-1 md:grid-cols-5">
+          <ul className="relative grid gap-1 row:grid-cols-5">
             {PLACES.map((id, k) => (
               <li key={id}>
                 <button
@@ -123,9 +124,9 @@ export function MapSheet({ place, go, onClose }) {
                     go(firstOf(id));
                   }}
                   aria-current={id === place ? "location" : undefined}
-                  className="group flex w-full items-center gap-4 py-1 text-2xl md:flex-col md:gap-2"
+                  className="group flex w-full items-center gap-4 py-1 text-2xl row:flex-col row:gap-2 short:text-lg"
                 >
-                  <span className="relative grid size-16 place-items-center tiny:size-13 md:size-22">
+                  <span className="relative grid size-16 place-items-center tiny:size-13 md:size-22 short:!size-16">
                     <Outline
                       seed={75 + k}
                       loose={4}
@@ -135,7 +136,7 @@ export function MapSheet({ place, go, onClose }) {
                     <svg
                       aria-hidden
                       viewBox="0 0 48 48"
-                      className="relative size-9 md:size-12"
+                      className="relative size-9 md:size-12 short:!size-9"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2.4"
@@ -154,7 +155,7 @@ export function MapSheet({ place, go, onClose }) {
             ))}
           </ul>
         </nav>
-        <Button href={CV_URL} className="mt-6 tiny:mt-3">
+        <Button href={CV_URL} className="mt-6 tiny:mt-3 short:mt-2">
           {T.resume}
         </Button>
       </div>

@@ -26,6 +26,11 @@ export const pathOf = (i, to = lang) => {
   if (s.place === "projects") return `${root}/projects/${s.id}`;
   return (root || "/") + (s.place === "home" ? "" : `#${s.place}`);
 };
+// رابط مشروع غير موجود، مثل عنوان مكتوب غلط
+export const isMissing = ({ pathname }) => {
+  const id = pathname.match(/^(?:\/ar)?\/projects\/([^/]+)/)?.[1];
+  return !!id && !stops.some((s) => s.id === id);
+};
 export const stopOf = ({ pathname: full, hash }) => {
   const pathname = full.replace(/^\/ar(?=\/|$)/, "");
   const id = pathname.match(/^\/projects\/([^/]+)/)?.[1];

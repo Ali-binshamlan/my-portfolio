@@ -41,7 +41,7 @@ export function Button({ href, main, seed = 3, className = "", children, ...rest
       href={href}
       {...link}
       {...rest}
-      className={`relative inline-flex min-h-11 items-center justify-center gap-2 px-4 py-1.5 text-xl leading-tight transition-transform active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-30 ${look[main ? "main" : "plain"]} ${className}`}
+      className={`relative inline-flex min-h-11 items-center justify-center gap-2 px-4 py-1.5 text-xl leading-tight tiny:px-3 tiny:text-lg transition-transform active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-30 ${look[main ? "main" : "plain"]} ${className}`}
     >
       <Outline seed={seed} fill={main ? "var(--color-pen)" : "var(--color-paper)"} wide={2.5} loose={3} />
       <span className="relative inline-flex items-center gap-2">{children}</span>

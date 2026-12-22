@@ -1,7 +1,24 @@
 // محرك الرسم: المشهد يُحفظ في ثلاث طبقات (لون، عمق، حبر) ثم يُجمع كرسمة قلم على ورق
 import * as THREE from "three";
 
+// خصلات الشعر: خلايا متداخلة، يرجع بُعد أقرب خصلة والتي تليها
+const CURLS = /* glsl */ `
+vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .103, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+vec4 curls(vec3 p) {
+  p *= vec3(3.3, 3.6, 3.3);
+  vec3 i = floor(p), f = fract(p), at = vec3(0.);
+  float a = 9., b = 9.;
+  for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) {
+    vec3 g = vec3(x, y, z), r = g + .15 + .7 * h3(i + g + 40.) - f;
+    float d = length(r);
+    if (d < a) { b = a; a = d; at = r; } else b = min(b, d);
+  }
+  return vec4(a, b, at.xy);
+}`;
+
 const VERT = /* glsl */ `
+${CURLS}
+out vec3 vP; uniform float kind;
 #include <common>
 #include <skinning_pars_vertex>
 out vec2 vU; out vec3 vN; out vec3 vW; out float vD; uniform vec2 rep; uniform float sway, t;
@@ -12,6 +29,8 @@ void main() {
   #include <skinnormal_vertex>
   vN = normalize(normalMatrix * objectNormal);
   #include <begin_vertex>
+  vP = position;
+  if (kind > 3.5) transformed += normal * (.52 - curls(position).x) * .17 * smoothstep(-.35, .1, position.y);
   #include <skinning_vertex>
   transformed.z += sway * sin(t * 2. + position.x * 3. + position.y * 2.) * .05;
   vW = (modelMatrix * vec4(transformed, 1.)).xyz;
@@ -22,6 +41,8 @@ void main() {
 
 const FRAG = /* glsl */ `
 precision highp float;
+${CURLS}
+in vec3 vP;
 layout(location=0) out vec4 oC; layout(location=1) out vec4 oN; layout(location=2) out vec4 oI;
 in vec2 vU; in vec3 vN; in vec3 vW; in float vD;
 uniform sampler2D ink, map; uniform vec3 col, focus, L; uniform vec2 rad;
@@ -59,7 +80,12 @@ void main() {
     } else if (kind > 3.5) { // الشعر: خصلات بدون حبر كثيف
       float up = n.y * .5 + .5;
       k = smoothstep(.6, .2, up) * .6;
-      c *= mix(.85, 2.1, smoothstep(.72, .98, up));
+      c *= mix(.85, 1.5, smoothstep(.72, .98, up));
+      // خطوط بين الخصلات ولمعة على كل واحدة، تبان من بعيد
+      vec4 q = curls(vP);
+      float gap = smoothstep(.2, .04, q.y - q.x);
+      k = max(k * .7, gap);
+      c *= mix(1.15, .5, gap) + 1.7 * smoothstep(.34, .1, length(q.zw + vec2(.12, .2))) * smoothstep(.35, .7, up);
       n = normalize(n + vec3(0., 0., 3.));
     } else { // البشرة
       c = min(pow(c, vec3(.72)) * 1.12, 1.);
