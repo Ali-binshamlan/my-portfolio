@@ -10,6 +10,7 @@ export function createCat(scene) {
   const white = mat({ color: "#fdf6ea", paint: 1 });
   const black = mat({ color: "#1d1d22", paint: 1, dark: 1 });
   const pink = mat({ color: "#d9637a", paint: 1 });
+  const sun = mat({ color: "#f3b61f", paint: 1 });
   const root = new THREE.Group();
   scene.add(root);
   const group = (parent, x, y, z) => {
@@ -64,6 +65,13 @@ export function createCat(scene) {
   add(tail, new THREE.TubeGeometry(curve, 18, 0.024, 8), fur, 0, 0, 0);
   add(tail, ball, white, 0.03, 0.39, -0.05, [0.03, 0.03, 0.034]);
 
+  // ربطة صفراء: هدية من يجمع كل الرموز
+  const bow = group(torso, 0, 0.055, 0.375);
+  const wing = new THREE.ConeGeometry(0.05, 0.085, 4);
+  for (const s of [-1, 1]) add(bow, wing, sun, s * 0.045, 0, 0, [1, 1, 0.5]).rotation.z = (s * Math.PI) / 2;
+  add(bow, ball, sun, 0, 0, 0.006, [0.02, 0.022, 0.02]);
+  bow.visible = false;
+
   const proxy = add(root, new THREE.BoxGeometry(0.45, 0.65, 0.7), fur, 0, 0.3, 0);
   proxy.visible = false;
 
@@ -76,6 +84,7 @@ export function createCat(scene) {
   return {
     proxy,
     pet: () => (hop = 0),
+    dress: () => (bow.visible = true),
     update(dt, t, x, z) {
       const p = root.position;
       const dx = x - p.x;

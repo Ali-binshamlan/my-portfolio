@@ -40,7 +40,10 @@ function curve(keys) {
   };
 }
 
-export async function createStreet(canvas, { signal, start, reduced, night, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onCat, onFail }) {
+export async function createStreet(
+  canvas,
+  { signal, start, reduced, night, found, onFind, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onCat, onFail },
+) {
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
   // الأجهزة الضعيفة تبدأ بدقة أقل
   const weak = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 2;
@@ -96,7 +99,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   if (lang === "ar") await Promise.all(ARABIC.map((f) => document.fonts.load(f, "علي")));
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
-  const world = await buildWorld(scene, tick);
+  const world = await buildWorld(scene, tick, found);
   steps = done + world.near(stops[start].at).length;
   await world.ensure(stops[start].at);
 
@@ -131,6 +134,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   heroBox.visible = false;
   hero.add(heroBox);
   const cat = createCat(scene);
+  if (found.length === world.pieces.list.length) cat.dress();
   world.hits.push({ mesh: heroBox, hero: true }, { mesh: cat.proxy, cat: true });
   // آثار الأقدام
   const printGeo = new THREE.CircleGeometry(0.075, 14);
@@ -181,6 +185,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
       g.position.x = i < 2 ? m(0.68, 1.68) : m(-0.68, -1.8);
       g.scale.setScalar(m(1, i < 2 ? 0.74 : 0.6));
     });
+    world.pieces.place(nar);
     for (const k of world.kites) {
       const { x, y } = k.userData;
       k.position.x = x * m(1, 0.52);
@@ -297,11 +302,17 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   const pick = (x, y) => {
     ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2);
     ray.setFromCamera(ndc, cam);
-    const hit = ray.intersectObjects(
-      world.hits.map((h) => h.mesh),
-      false,
-    )[0];
-    return hit && hit.distance < 16 ? world.hits.find((h) => h.mesh === hit.object) : null;
+    const all = ray
+      .intersectObjects(
+        world.hits.map((h) => h.mesh),
+        false,
+      )
+      .map((x) => ({ ...world.hits.find((h) => h.mesh === x.object), far: x.distance }));
+    // الرمز المخفي له الأولوية، حتى لو كان خلف شيء آخر
+    const piece = all.find((h) => h.piece !== undefined && h.far < 20 && !world.pieces.list[h.piece].pop);
+    if (piece) return piece;
+    const hit = all.find((h) => h.piece === undefined);
+    return hit && hit.far < 16 ? hit : null;
   };
   listen(window, "pointermove", (e) => {
     pointer = e.pointerType === "mouse" ? [e.clientX, e.clientY] : null;
@@ -312,6 +323,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     if (st.hold || st.page) return;
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
+    if (hit.piece !== undefined) return void (world.pieces.collect(hit.piece) && onFind(hit.piece));
     if (hit.cat) {
       cat.pet();
       return onCat();
@@ -541,7 +553,8 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     const dt = Math.min(0.1, ms / 1000);
     if (!st.hold && !paused && st.intro < INTRO) st.intro += clamp(ms / 1000 - dt, 0, 0.3);
     if (!st.hold && !paused) watch(ms);
-    step(reduced ? 0.05 : dt);
+    // ورقة مفتوحة فوق الحارة: كل شيء واقف خلفها
+    step(paused ? 0 : reduced ? 0.05 : dt);
   };
   const step = (dt) => {
     st.time = reduced ? 1.2 : st.time + dt;
@@ -553,6 +566,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     pose(dt, k);
     shoot(dt, k);
     live(dt);
+    world.pieces.update(dt, st.time, cam);
     paintBrush();
     pipe.render(scene, cam);
   };
@@ -574,10 +588,22 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     setNight(on) {
       st.night = on ? 1 : 0;
     },
+    // اكتملت الرموز: قصاصات، وعلي يقفز، والقطة تلبس ربطة
+    celebrate() {
+      cat.dress();
+      if (reduced) return;
+      world.pieces.celebrate();
+      cat.pet();
+      if (st.there) st.trick = { name: "jump", t: 0, landed: false };
+    },
     next: (d) => go(st.i + d),
   };
   // للتصوير فقط: صورة المشاركة ولقطات الفحص
-  if (import.meta.env.DEV)
+  if (import.meta.env.DEV) {
+    api.where = (k) => {
+      const v = world.pieces.list[k].root.getWorldPosition(new THREE.Vector3()).project(cam);
+      return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+    };
     api.shot = ({ yaw = 0, from, to, fov = 38, colour }) => {
       hero.rotation.y = yaw;
       const p = hero.position;
@@ -588,6 +614,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
       if (colour) shared.rad.value.set(colour, colour + 2.4);
       pipe.render(scene, cam);
     };
+  }
   if (dead) throw new Error("disposed");
   step(0.016);
   await new Promise((res) => setTimeout(res, 30));

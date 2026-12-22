@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
-import { CV_URL, T, works } from "./content";
+import { CV_URL, HREFS, T, works } from "./content";
+import { Slots } from "./Found";
 import { Button, Outline } from "./paper";
-import { firstOf, PLACES, stops } from "./route";
+import { firstOf, lang, PLACES, stops, summaryPath } from "./route";
 import shots from "./shots.json";
+import { hintOf } from "./symbols";
 
 // ورقة تنفتح فوق الحارة. <dialog> يتكفل بـ Esc وحصر التركيز
 function Sheet({ label, onClose, className, children }) {
@@ -89,6 +91,86 @@ export function Details({ i, onClose }) {
   );
 }
 
+const Line = ({ title, when }) => (
+  <li>
+    <span className="block text-xl leading-tight">{title}</span>
+    <span className="text-pen">{when}</span>
+  </li>
+);
+
+// صفحة واحدة لمن لا يملك وقتاً للمشي: من هو علي، وأين عمل، وثلاثة مشاريع، وكيف تتواصل معه
+export function Summary({ onClose, onDetails, onProjects }) {
+  const [freelance, degree, office] = T.years;
+  const other = lang === "ar" ? "en" : "ar";
+  const link = "text-pen underline decoration-2 underline-offset-4 hover:text-ink";
+  return (
+    <Sheet label={T.summary} onClose={onClose} className="h-fit w-[min(94vw,70rem)]">
+      <div className="max-h-[92svh] touch-pan-y overflow-y-auto overscroll-contain px-5 py-6 md:grid md:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] md:gap-x-12 md:px-10 md:py-9">
+        <div>
+          <h2 className="pe-24 font-sign text-4xl leading-none text-balance rtl:leading-tight md:pe-0 md:text-5xl">{T.name}</h2>
+          <p className="mt-1.5 text-2xl text-pen">{T.role}</p>
+          <p className="mt-3 text-xl leading-snug text-pretty">{T.pitch}</p>
+          <ul className="mt-3 flex flex-wrap gap-x-5 text-xl">
+            {HREFS.map((href, k) => (
+              <li key={href}>
+                <a href={href} {...(k ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={`inline-block py-1.5 ${link}`}>
+                  {T.links[k]}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            <Button main href={CV_URL} seed={81}>
+              {T.resume}
+            </Button>
+            <Button href={summaryPath(other)} hrefLang={other} lang={other} seed={82}>
+              {T.other}
+            </Button>
+          </div>
+          <h3 className="mt-6 font-sign text-2xl">{T.places.experience}</h3>
+          <ul className="mt-1.5 space-y-2 leading-tight">
+            {[office, freelance, degree].map((y) => (
+              <Line key={y.year} {...y} />
+            ))}
+          </ul>
+        </div>
+        <div className="mt-7 md:mt-14">
+          <h3 className="font-sign text-2xl">{T.topProjects}</h3>
+          <ul className="mt-3 space-y-4">
+            {works.slice(0, 3).map((p, n) => (
+              <li key={p.id} className="flex gap-4">
+                <div className="relative size-24 shrink-0 p-1.5 md:size-26">
+                  <Outline seed={84 + n} loose={2} fill="#fff" />
+                  <img src={`/street/${p.id}.webp`} width="800" height="800" alt="" className="relative h-full w-full object-cover object-top" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xl leading-tight">{p.title}</h4>
+                  <p className="mt-0.5 line-clamp-2 leading-snug">{p.description}</p>
+                  <p className="flex flex-wrap gap-x-5">
+                    {p.demo && (
+                      <a href={p.demo} target="_blank" rel="noopener noreferrer" aria-label={`${T.live}: ${p.title}`} className={`py-1 ${link}`}>
+                        {T.live}
+                      </a>
+                    )}
+                    <button onClick={() => onDetails(firstOf("projects") + n)} aria-label={`${T.details}: ${p.title}`} className={`py-1 ${link}`}>
+                      {T.details}
+                    </button>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Button onClick={onProjects} seed={88} className="mt-4">
+            {T.allProjects(works.length)}
+          </Button>
+          <h3 className="mt-6 font-sign text-2xl">{T.places.skills}</h3>
+          <p className="mt-1 leading-snug text-pretty">{T.skills}</p>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 // رسمة صغيرة لكل مكان على الخريطة
 const ICONS = {
   home: "M9 41V20C9 12 14 7 24 7S39 12 39 20V41M4 41H44M24 8V41M20 26V29M28 26V29",
@@ -98,7 +180,7 @@ const ICONS = {
   contact: "M24 4V45M10 9H34L40 14L34 19H10ZM38 24H15L9 29L15 34H38Z",
 };
 
-export function MapSheet({ place, go, onClose }) {
+export function MapSheet({ place, go, onClose, onSummary, found }) {
   return (
     <Sheet label={T.map} onClose={onClose} className="h-fit w-[min(92vw,58rem)]">
       <div className="max-h-[94svh] touch-pan-y overflow-y-auto overscroll-contain px-6 py-7 tiny:py-5 md:px-10 md:py-9 short:px-5 short:py-4">
@@ -120,7 +202,6 @@ export function MapSheet({ place, go, onClose }) {
               <li key={id}>
                 <button
                   onClick={() => {
-                    onClose();
                     go(firstOf(id));
                   }}
                   aria-current={id === place ? "location" : undefined}
@@ -155,9 +236,20 @@ export function MapSheet({ place, go, onClose }) {
             ))}
           </ul>
         </nav>
-        <Button href={CV_URL} className="mt-6 tiny:mt-3 short:mt-2">
-          {T.resume}
-        </Button>
+        <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 tiny:mt-3 tiny:gap-y-2.5 short:mt-2 short:gap-x-4">
+          <div className="flex gap-2.5">
+            <Button onClick={onSummary} seed={76}>
+              {T.summary}
+            </Button>
+            <Button href={CV_URL}>{T.resume}</Button>
+          </div>
+          {found && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <Slots found={found} />
+              <p className="text-base leading-tight tiny:hidden short:hidden">{!found.length ? T.hunt : found.length < 5 ? hintOf(found) : T.runs}</p>
+            </div>
+          )}
+        </div>
       </div>
     </Sheet>
   );

@@ -625,36 +625,67 @@ export const nameTex = (t) =>
   );
 export const subTex = (t) =>
   sheet(
-    1024,
+    760,
     150,
     501,
     (D) => {
       D.poly(
         [
           [8, 20],
-          [1016, 8],
-          [1016, 130],
+          [752, 8],
+          [752, 130],
           [8, 142],
         ],
         "#f3b61f",
       );
       D.wipe([
         [8, 20],
-        [1016, 8],
-        [1016, 130],
+        [752, 8],
+        [752, 130],
         [8, 142],
       ]);
       D.path(
         [
           [8, 20],
-          [1016, 8],
-          [1016, 130],
+          [752, 8],
+          [752, 130],
           [8, 142],
           [8, 20],
         ],
         6,
       );
-      D.text(t, 512, 76, 82, { max: 940, font: "Patrick Hand" });
+      D.text(t, 380, 76, 86, { max: 690, font: "Patrick Hand" });
+    },
+    null,
+  );
+// قطعة ورق عليها رمز برمجي
+export const pieceTex = (i, mark, c) =>
+  sheet(
+    256,
+    256,
+    820 + i,
+    (D) => {
+      const o = [
+        [18, 26],
+        [232, 14],
+        [242, 230],
+        [24, 240],
+        [18, 26],
+      ];
+      D.poly(o, c);
+      D.path(o, 12);
+      D.i.fillStyle = "#16181e";
+      D.p.fillStyle = "#16181e";
+      for (const g of [D.i, D.p]) {
+        g.font = `700 ${mark.length > 2 ? 104 : 124}px "Courier New", "DejaVu Sans Mono", monospace`;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.lineWidth = 7;
+        g.strokeStyle = "#16181e";
+        const t = mark.replace(" ", "");
+        g.strokeText(t, 129, 130, 180);
+        g.fillText(t, 129, 130, 180);
+      }
     },
     null,
   );

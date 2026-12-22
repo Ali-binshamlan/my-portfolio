@@ -35,6 +35,8 @@ body {
 }
 ::selection { background: var(--color-sun); color: var(--color-ink); }
 :focus-visible { outline: 3px solid var(--color-pen); outline-offset: 3px; }
+/* الورقة نفسها تأخذ التركيز عند فتحها، والإطار يكفي للأزرار والروابط */
+dialog:focus-visible, dialog > div > div:focus-visible { outline: none; }
 button { cursor: pointer; }
 
 @keyframes card-in { from { opacity: 0; transform: translateY(26px) rotate(-1.4deg); } }

@@ -3,7 +3,7 @@ import { CV_URL, HREFS, T, works } from "./content";
 import { firstOf, stops } from "./route";
 import { Button, Chevron, Outline } from "./paper";
 
-function contentOf(i, { go, open }) {
+function contentOf(i, { go, open, summary }) {
   const { place, n } = stops[i];
   if (place === "home")
     return {
@@ -22,7 +22,10 @@ function contentOf(i, { go, open }) {
           <Button main onClick={() => go(firstOf("experience"))}>
             {T.start}
           </Button>
-          <Button href={CV_URL} seed={12}>
+          <Button onClick={summary} seed={13}>
+            {T.summary}
+          </Button>
+          <Button href={CV_URL} seed={12} className="narrow:!hidden short:!hidden">
             {T.resume}
           </Button>
         </>
@@ -82,8 +85,8 @@ function contentOf(i, { go, open }) {
 }
 
 // بطاقة ورق صغيرة تظهر لما يوقف علي، في جهة اللوحة المعلقة
-export default function Card({ i, out, go, open, fold, setFold, note, onCover }) {
-  const { tag: H = "h2", title, sub, body, hint, actions } = contentOf(i, { go, open });
+export default function Card({ i, out, go, open, summary, fold, setFold, note, onCover }) {
+  const { tag: H = "h2", title, sub, body, hint, actions } = contentOf(i, { go, open, summary });
   const right = stops[i].side === 1;
   // في الجوال تنطوي البطاقة حتى يظهر علي كاملاً
   const more = fold ? "narrow:!hidden" : "";

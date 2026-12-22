@@ -26,6 +26,9 @@ export const pathOf = (i, to = lang) => {
   if (s.place === "projects") return `${root}/projects/${s.id}`;
   return (root || "/") + (s.place === "home" ? "" : `#${s.place}`);
 };
+// الملخص السريع له رابط مباشر يصلح للإرسال
+export const summaryPath = (to = lang) => `${to === "ar" ? "/ar" : ""}/summary`;
+export const isSummary = ({ pathname }) => /^(\/ar)?\/summary\/?$/.test(pathname);
 // رابط مشروع غير موجود، مثل عنوان مكتوب غلط
 export const isMissing = ({ pathname }) => {
   const id = pathname.match(/^(?:\/ar)?\/projects\/([^/]+)/)?.[1];

@@ -42,6 +42,17 @@ function home({ T, works, HREFS, CV_URL }, root) {
 <h2>${esc(T.places.contact)}</h2><ul>${HREFS.map((h, i) => `<li>${link(h, T.links[i])}</li>`).join("")}</ul>`;
 }
 
+function summary({ T, works, HREFS, CV_URL }, root) {
+  const [freelance, degree, office] = T.years;
+  return `<h1>${esc(T.name)}</h1><p>${esc(T.role)}</p><p>${esc(T.pitch)}</p><p>${link(CV_URL, T.resume)}</p><ul>${HREFS.map((h, i) => `<li>${link(h, T.links[i])}</li>`).join("")}</ul>
+<h2>${esc(T.places.experience)}</h2>${[office, freelance, degree].map((y) => `<h3>${esc(y.title)}</h3><p>${esc(y.when)}</p>`).join("")}
+<h2>${esc(T.topProjects)}</h2><ul>${works
+    .slice(0, 3)
+    .map((p) => `<li>${link(`${root}/projects/${p.id}`, p.title)}: ${esc(p.description)}</li>`)
+    .join("")}</ul>
+<h2>${esc(T.places.skills)}</h2><p>${esc(T.skills)}</p>`;
+}
+
 function project({ T }, p, root) {
   const goal = p.goal ? `<h2>${esc(T.goal)}</h2><p>${esc(p.goal)}</p>` : "";
   return `<h1>${esc(p.title)}</h1><p>${esc(p.category)}</p><p>${esc(p.description)}</p>${goal}
@@ -113,6 +124,11 @@ export const pages = () => ({
         await writeFile(`dist${root}${path}/index.html`, build(path, project(data[lang], p, root), ld, meta));
         if (lang === "en") urls.push(path);
       }
+      const { T } = data[lang];
+      const brief = { title: `${T.summary} | ${T.name}`, description: T.pitch, image: `/street/share-${lang}.jpg` };
+      await mkdir(`dist${root}/summary`, { recursive: true });
+      await writeFile(`dist${root}/summary/index.html`, build("/summary", summary(data[lang], root), person, brief));
+      if (lang === "en") urls.push("/summary");
       await writeFile(file, build("", home(data[lang], root), person));
     }
     const alt = (path) =>

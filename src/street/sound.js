@@ -102,6 +102,29 @@ export function createSound() {
       o.start(t);
       o.stop(t + 0.65);
     },
+    // نغمة صاعدة مع كل رمز، ولحن قصير لما تكتمل
+    chime(n, done) {
+      if (!on || ctx.state !== "running") return;
+      const scale = [523, 587, 659, 784, 880, 1047, 1319];
+      const notes = done ? [0, 2, 3, 5, 3, 5, 6] : [n, n + 2];
+      notes.forEach((k, j) => {
+        const at = ctx.currentTime + j * 0.12;
+        for (const [ratio, gain] of [
+          [1, 0.22],
+          [3, 0.05],
+        ]) {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.frequency.value = scale[k] * ratio;
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(gain, at + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
+          o.connect(g).connect(out);
+          o.start(at);
+          o.stop(at + 0.75);
+        }
+      });
+    },
     rip() {
       if (!on || ctx.state !== "running") return;
       const t = ctx.currentTime;

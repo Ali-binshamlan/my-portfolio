@@ -4,9 +4,11 @@ import Card from "./Card";
 import { visit } from "../analytics";
 import { T, works } from "./content";
 import { Arrow, Button, Dials, Rip, Sky, Speaker } from "./paper";
-import { isMissing, lang, LAST, pathOf, stopOf, stops } from "./route";
-import { Details, MapSheet } from "./Sheets";
+import Found from "./Found";
+import { firstOf, isMissing, isSummary, lang, LAST, pathOf, stopOf, stops, summaryPath } from "./route";
+import { Details, MapSheet, Summary } from "./Sheets";
 import { createSound } from "./sound";
+import { loadFound, saveFound, SYMBOLS } from "./symbols";
 
 // تبدأ الحارة نهاراً، ويبقى اختيار الزائر لو بدّل اللغة
 const isNight = () => window.sessionStorage.getItem("night") === "1";
@@ -24,7 +26,11 @@ export default function Street() {
   const [failed, setFailed] = useState(false);
   const [at, setAt] = useState(start); // المحطة التي يتجه لها علي
   const [card, setCard] = useState(null);
-  const [sheet, setSheet] = useState(null);
+  const [sheet, setSheet] = useState(() => (isSummary(location) ? { summary: true } : null));
+  const [found, setFound] = useState(loadFound);
+  const [note, setNote] = useState(false); // ورقة الرموز المخفية
+  const kept = useRef(found);
+  const [wish, setWish] = useState(null); // محطة طلبها الزائر من ورقة مفتوحة
   const place = useRef(start);
   const canvas = useRef(null);
   const street = useRef(null);
@@ -41,8 +47,8 @@ export default function Street() {
   }, []);
   useEffect(() => {
     const { place, n } = stops[at];
-    document.title = place === "projects" ? `${works[n].title} | ${T.name}` : T.site;
-  }, [at]);
+    document.title = sheet?.summary ? `${T.summary} | ${T.name}` : place === "projects" ? `${works[n].title} | ${T.name}` : T.site;
+  }, [at, sheet]);
   const show = useCallback((i) => {
     setCard((c) => (i < 0 ? c && { ...c, out: true } : { i, out: false }));
     if (i >= 0) visit(pathOf(i));
@@ -50,19 +56,61 @@ export default function Street() {
 
   // زر الرجوع في الجوال يغلق الورقة المفتوحة
   const openSheet = useCallback((s) => {
-    window.history.pushState({ sheet: true }, "");
+    // الملخص له رابطه الخاص. وورقة تفتح ورقة أخرى تأخذ مكانها
+    const url = s.summary ? summaryPath() : pathOf(place.current);
+    if (window.history.state?.sheet) window.history.replaceState({ sheet: true }, "", url);
+    else {
+      if (isSummary(window.location)) window.history.replaceState(null, "", url);
+      window.history.pushState({ sheet: true }, "", url);
+    }
+    if (s.summary) visit(url);
     if (s.details) visit(`${pathOf(s.details)}/details`);
     setSheet(s);
   }, []);
   const closeSheet = useCallback(() => {
     setSheet(null);
     if (window.history.state?.sheet) window.history.back();
+    else if (isSummary(window.location)) window.history.replaceState(null, "", pathOf(place.current));
   }, []);
+  // إغلاق الورقة والذهاب لمحطة: ننتظر رجوع المتصفح أولاً، وإلا مسح الرابط الجديد
+  const leaveTo = useCallback(
+    (i) => {
+      if (window.history.state?.sheet) window.addEventListener("popstate", () => setWish(i), { once: true });
+      else setWish(i);
+      closeSheet();
+    },
+    [closeSheet],
+  );
   useEffect(() => {
-    const back = () => setSheet(null);
+    // صفحة أعيد تحميلها وفيها ورقة: لم تعد مفتوحة فوق شيء
+    if (window.history.state?.sheet) window.history.replaceState(null, "");
+    const back = () => setSheet(isSummary(window.location) ? { summary: true } : null);
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
+
+  // وجد الزائر رمزاً مخفياً
+  const onFind = useCallback((k) => {
+    if (kept.current.includes(k)) return;
+    kept.current = [...kept.current, k];
+    saveFound(kept.current);
+    setFound(kept.current);
+    setNote(true);
+    const done = kept.current.length === SYMBOLS.length;
+    sound.current?.chime(kept.current.length - 1, done);
+    if (done) setTimeout(() => street.current?.celebrate(), 500);
+  }, []);
+  useEffect(() => {
+    if (!note || found.length === SYMBOLS.length) return;
+    const t = setTimeout(() => setNote(false), 6000);
+    return () => clearTimeout(t);
+  }, [note, found]);
+
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = !!sheet;
+    street.current?.pause(!!sheet);
+  }, [sheet]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -95,6 +143,8 @@ export default function Street() {
           start,
           reduced,
           night: isNight(),
+          found: kept.current,
+          onFind,
           onProgress: (n) => !abort.signal.aborted && setProgress((o) => Math.max(o, n)),
           onReady: () =>
             setTimeout(() => {
@@ -117,6 +167,7 @@ export default function Street() {
       )
       .then((s) => {
         street.current = s;
+        s.pause(open.current);
         if (import.meta.env.DEV) window.__street = s;
       })
       .catch(fail);
@@ -124,10 +175,9 @@ export default function Street() {
       abort.abort();
       street.current = null;
     };
-  }, [start, tries, heading, show, openSheet]);
+  }, [start, tries, heading, show, openSheet, onFind]);
 
   const cover = useCallback((px) => street.current?.setCover(px), []);
-  useEffect(() => street.current?.pause(!!sheet), [sheet]);
   useEffect(() => {
     street.current?.setNight(night);
     window.sessionStorage.setItem("night", night ? "1" : "0");
@@ -151,6 +201,12 @@ export default function Street() {
   );
 
   const ready = progress > 100;
+  // الطلب ينتظر حتى تجهز الحارة
+  useEffect(() => {
+    if (wish === null || !ready || sheet) return;
+    go(wish);
+    setWish(null);
+  }, [wish, ready, sheet, go]);
   useEffect(() => {
     if (!ready || sheet) return;
     const abort = new AbortController();
@@ -208,6 +264,7 @@ export default function Street() {
             setFold={setFold}
             go={go}
             open={(i) => openSheet({ details: i })}
+            summary={() => openSheet({ summary: true })}
             onCover={cover}
             note={missing && card.i === first ? T.missing : null}
           />
@@ -249,7 +306,24 @@ export default function Street() {
           </div>
         </div>
       )}
-      {sheet?.map && <MapSheet place={stops[at].place} go={go} onClose={closeSheet} />}
+      {ready && !failed && (
+        <Found
+          found={found}
+          open={note}
+          setOpen={(on) => {
+            setNote(on);
+            if (on && found.length === SYMBOLS.length) street.current?.celebrate();
+          }}
+          onContact={() => {
+            setNote(false);
+            go(LAST);
+          }}
+        />
+      )}
+      {sheet?.map && (
+        <MapSheet place={stops[at].place} go={leaveTo} onClose={closeSheet} onSummary={() => openSheet({ summary: true })} found={failed ? null : found} />
+      )}
+      {sheet?.summary && <Summary onClose={closeSheet} onDetails={(i) => openSheet({ details: i })} onProjects={() => leaveTo(firstOf("projects"))} />}
       {sheet?.details && <Details i={sheet.details} onClose={closeSheet} />}
       <Rip open={!shut} progress={progress} />
     </main>

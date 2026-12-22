@@ -5,6 +5,8 @@ import { KIND, mat, shared, sm } from "./gfx";
 import { HREFS, T as text, works } from "./content";
 import { firstOf, LAST, stops } from "./route";
 import * as T from "./textures";
+import { createPieces } from "./pieces";
+import { SYMBOLS } from "./symbols";
 
 const { LIME, WOOD, FLAGS } = T;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -29,7 +31,7 @@ const TOOLS = [
 ];
 const TOOL_COLORS = ["#e4572e", "#2f62d8", "#f3b61f", "#2f9aa0", "#8c5bd6"];
 
-export async function buildWorld(scene, tick) {
+export async function buildWorld(scene, tick, found) {
   const parts = { hits: [], exhibits: [], sway: [], kites: [] };
   // ما يبعد عن الزائر يُرسم لاحقاً: كل مهمة لها مكان على الطريق
   const jobs = [];
@@ -351,8 +353,16 @@ export async function buildWorld(scene, tick) {
   // ===== الاسم الكبير
   const name = group([0, 0, -9.2]);
   add(plane(6.2, 2.58), sm(await draw(() => T.nameTex(text.big)), { flat: 1, cut: 2 }), [0, 4.3, 0], [0, 0, 0], name);
-  add(plane(3.9, 0.57), sm(await draw(() => T.subTex(text.role)), { cut: 1, flat: 1 }), [0, 2.87, 0.2], [0, 0, 0], name);
+  add(plane(2.9, 0.57), sm(await draw(() => T.subTex(text.role)), { cut: 1, flat: 1 }), [0, 2.87, 0.2], [0, 0, 0], name);
   parts.name = name;
+
+  // ===== الرموز المخفية
+  parts.pieces = createPieces(scene, found, draw);
+  for (const p of parts.pieces.list) {
+    if (!p.root.visible) continue;
+    later(at(SYMBOLS[p.k].stop) + 1, () => parts.pieces.make(p));
+    parts.hits.push({ mesh: p.hit, piece: p.k });
+  }
 
   // ===== هلال الليل
   const crescent = new THREE.Shape();
