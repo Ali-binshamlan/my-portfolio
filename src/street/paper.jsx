@@ -77,6 +77,15 @@ export const Sky = ({ night }) => (
     />
   </svg>
 );
+export const Dials = ({ open }) => (
+  <svg aria-hidden viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    {open ? (
+      <path d="M6 6.200C10 10 14 14.200 18.200 18M18 6C14.200 10.200 10 14 6 18.200" />
+    ) : (
+      <path d="M4 7H12M18 7.100H20.200M4 16.800H6.200M12 17H20M15 4.400C16.600 4.300 17.700 5.500 17.600 7C17.700 8.600 16.500 9.700 15 9.600C13.400 9.700 12.300 8.500 12.400 7C12.300 5.500 13.500 4.300 15 4.400ZM9 14.400C10.600 14.300 11.700 15.500 11.600 17C11.700 18.600 10.500 19.700 9 19.600C7.400 19.700 6.300 18.500 6.400 17C6.300 15.500 7.500 14.300 9 14.400Z" />
+    )}
+  </svg>
+);
 export const Chevron = ({ up }) => (
   <svg
     aria-hidden

@@ -12,10 +12,12 @@ const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
 const LEAD = 15; // أبعد نقطة قدام علي بالأمتار
 const JUMP = 24; // أبعد من هذا: تنطوي الورقة وننتقل
 const INTRO = 4.3;
-const STEPS = 60; // عدد خطوات التحميل التقريبي
+const STEPS = 19; // رسومات البداية
 const FONTS = ['400 40px "Patrick Hand"', '400 40px "Londrina Solid"', '900 40px "Londrina Solid"'];
 const ARABIC = ['400 40px "Playpen Sans Arabic"', '400 40px "Lalezar"'];
-const COLORS = { hair: "#33282a", shoes: "#2b2d33", suit: "#ffffff" };
+// ألوان الملابس. القماش يُفتّح في الرسم، فتبدو قيمه هنا أغمق
+const COLORS = { hair: "#33282a", shoes: "#2b2d33", lapel: "#102680", shirt: "#0a0b0e", tie: "#07080a", trousers: "#0c0d11" };
+const CLOTH = ["jacket", "lapel", "shirt", "tie", "trousers"];
 
 // منحنى يمر بكل المحطات بدون أن يتجاوزها
 function curve(keys) {
@@ -40,10 +42,12 @@ function curve(keys) {
 
 export async function createStreet(canvas, { signal, start, reduced, night, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onCat, onFail }) {
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+  // الأجهزة الضعيفة تبدأ بدقة أقل
+  const weak = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 2;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.autoClear = false;
-  setQuality(phone ? 0.5 : 0.75);
+  setQuality(weak ? 0.4 : phone ? 0.5 : 0.75);
   let dead = false;
   const cleanup = [() => renderer.dispose()];
   const dispose = () => {
@@ -58,9 +62,30 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   };
   listen(canvas, "webglcontextlost", () => !dead && onFail());
 
+  const st = {
+    s: stops[start].at,
+    v: 0,
+    goal: stops[start].at,
+    i: start,
+    input: 0,
+    dir: 1,
+    yaw: 0,
+    phase: 0,
+    bloom: 0,
+    intro: start || reduced ? INTRO : 0,
+    hold: true,
+    there: false,
+    page: 0,
+    time: 0,
+    night: night ? 1 : 0,
+    dusk: night ? 1 : 0,
+    trick: null,
+  };
+
   let done = 0;
+  let steps = STEPS;
   const tick = async () => {
-    onProgress(Math.min(98, (++done / STEPS) * 100));
+    if (st.hold) onProgress(Math.min(98, (++done / steps) * 100));
     await new Promise((res) => setTimeout(res));
     if (dead) throw new Error("disposed");
   };
@@ -72,6 +97,8 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   const world = await buildWorld(scene, tick);
+  steps = done + world.near(stops[start].at).length;
+  await world.ensure(stops[start].at);
 
   // ===== علي
   const gltf = await model;
@@ -81,14 +108,13 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     if (!o.isMesh) return;
     o.frustumCulled = false;
     const name = o.material.name;
-    if (name === "visor") return void (o.visible = false);
     const map = o.material.map || undefined;
     if (map) map.colorSpace = THREE.NoColorSpace;
     const face = name === "skin" || name === "eyes";
     o.material = mat({
       map,
       color: COLORS[name] || "#fff",
-      kind: face ? KIND.skin : name === "suit" ? KIND.cloth : name === "hair" ? KIND.hair : 0,
+      kind: face ? KIND.skin : CLOTH.includes(name) ? KIND.cloth : name === "hair" ? KIND.hair : 0,
       paint: 1,
       ...(face ? { id: 0.5 } : {}),
     });
@@ -136,7 +162,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   // ===== الكاميرا تتبدّل بين الشاشة العريضة والطولية
   let W = 1;
   let H = 1;
-  let ratio = Math.min(window.devicePixelRatio || 1, phone ? 2 : 1.5);
+  let ratio = Math.min(window.devicePixelRatio || 1, weak ? 1 : phone ? 2 : 1.5);
   let track;
   let shift = 0;
   const layout = () => {
@@ -191,25 +217,6 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   // ===== الحركة
   const FIRST = stops[0].at;
   const END = stops[LAST].at;
-  const st = {
-    s: stops[start].at,
-    v: 0,
-    goal: stops[start].at,
-    i: start,
-    input: 0,
-    dir: 1,
-    yaw: 0,
-    phase: 0,
-    bloom: 0,
-    intro: start || reduced ? INTRO : 0,
-    hold: true,
-    there: false,
-    page: 0,
-    time: 0,
-    night: night ? 1 : 0,
-    dusk: night ? 1 : 0,
-    trick: null,
-  };
 
   const face = (i) => {
     const { place, side } = stops[i];
@@ -239,7 +246,8 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     // ورقة جديدة: تنغلق على الشاشة ثم تنشق على المكان الجديد
     st.page = 1;
     onPage(true);
-    setTimeout(() => {
+    const shut = new Promise((res) => setTimeout(res, 560));
+    Promise.all([shut, world.ensure(stops[i].at)]).then(() => {
       if (dead) return;
       const d = Math.sign(stops[i].at - st.s);
       st.s = stops[i].at - (reduced ? 0 : d * 4);
@@ -250,7 +258,7 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
       head(i);
       st.page = 0;
       setTimeout(() => !dead && onPage(false), 60);
-    }, 560);
+    }, onFail);
   };
   const walk = (m) => {
     if (st.hold || st.page || !m) return;
@@ -283,12 +291,14 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   const ndc = new THREE.Vector2();
   let pointer = null;
   let jumps = false;
-  const meshes = world.hits.map((h) => h.mesh);
   const pick = (x, y) => {
     ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2);
     ray.setFromCamera(ndc, cam);
-    const hit = ray.intersectObjects(meshes, false)[0];
-    return hit && hit.distance < 16 ? world.hits[meshes.indexOf(hit.object)] : null;
+    const hit = ray.intersectObjects(
+      world.hits.map((h) => h.mesh),
+      false,
+    )[0];
+    return hit && hit.distance < 16 ? world.hits.find((h) => h.mesh === hit.object) : null;
   };
   listen(window, "pointermove", (e) => {
     pointer = e.pointerType === "mouse" ? [e.clientX, e.clientY] : null;
@@ -488,8 +498,8 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
     if (ms > 200) return;
     slow += ms;
     if (++count < 45) return;
-    if (slow / count > 23 && ratio > 0.75 && !api.locked) {
-      ratio = Math.max(0.7, ratio * 0.8);
+    if (slow / count > 23 && ratio > 0.6 && !api.locked) {
+      ratio = Math.max(0.55, ratio * 0.8);
       resize();
     }
     slow = count = 0;
@@ -553,5 +563,9 @@ export async function createStreet(canvas, { signal, start, reduced, night, onPr
   renderer.setAnimationLoop(frame);
   onProgress(100);
   onReady();
+  // باقي الحارة يُرسم وعلي يمشي
+  (async () => {
+    while (!dead && (await world.next(st.s))) await new Promise((res) => setTimeout(res, 60));
+  })().catch(() => {});
   return api;
 }

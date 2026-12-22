@@ -31,6 +31,27 @@ const TOOL_COLORS = ["#e4572e", "#2f62d8", "#f3b61f", "#2f9aa0", "#8c5bd6"];
 
 export async function buildWorld(scene, tick) {
   const parts = { hits: [], exhibits: [], sway: [], kites: [] };
+  // ما يبعد عن الزائر يُرسم لاحقاً: كل مهمة لها مكان على الطريق
+  const jobs = [];
+  const later = (s, run) => jobs.push({ s, run });
+  const NEAR = 30;
+  const take = async (job) => {
+    job.wait ??= job.run();
+    await job.wait;
+    if (jobs.includes(job)) jobs.splice(jobs.indexOf(job), 1);
+  };
+  parts.near = (s) => jobs.filter((j) => j.s > s - 12 && j.s < s + NEAR);
+  // يجهّز ما حول مكان معيّن
+  parts.ensure = async (s) => {
+    for (const j of parts.near(s)) await take(j);
+  };
+  // يجهّز الأقرب لعلي أولاً، مهمة واحدة كل مرة
+  parts.next = async (s) => {
+    const gap = (j) => (j.s < s ? (s - j.s) * 2 : j.s - s);
+    const job = jobs.reduce((a, b) => (!a || gap(b) < gap(a) ? b : a), null);
+    if (job) await take(job);
+    return jobs.length > 0;
+  };
   const add = (geo, m, p = [0, 0, 0], r = [0, 0, 0], parent = scene) => {
     const o = new THREE.Mesh(geo, m);
     o.position.set(...p);
@@ -143,18 +164,18 @@ export async function buildWorld(scene, tick) {
   add(box(6.6, 2.1, 2.4), [face(1), face(1), lime, lime, sm(await draw(() => T.facade(40)), { rep: [1, 0.16] }), lime], [0, 9, -(workAt - 5.5)]);
 
   // ===== لوحة معلقة عند بداية كل قسم
-  const hang = async (label, z, y, seed) => {
+  const hang = (label, z, y, seed) => {
     const g = group([0, y, -z]);
-    add(box(2.5, 0.78, 0.07), sm(await draw(() => T.signTex(label, seed)), { glow: 0.85 }), [0, 0, 0], [0, 0, 0], g);
+    later(z, async () => add(box(2.5, 0.78, 0.07), sm(await draw(() => T.signTex(label, seed)), { glow: 0.85 }), [0, 0, 0], [0, 0, 0], g));
     for (const x of [-1, 1]) add(box(0.03, 0.8, 0.03), iron, [x, 0.75, 0], [0, 0, 0], g);
     rope(V3(-3.1, y + 1.25, -z), V3(3.1, y + 1.25, -z), 0.1, 0);
     return g;
   };
   // لوحة الخبرات خلف الاسم الكبير، فتنزل بعد ما يمر علي من تحته
   parts.signs = [
-    await hang(text.places.experience, at(1) + 4.6, 4.95, 405),
-    await hang(text.places.projects, workAt - 3.4, 4.7, 415),
-    await hang(text.places.skills, alleyEnd - 0.6, 4.7, 425),
+    hang(text.places.experience, at(1) + 4.6, 4.95, 405),
+    hang(text.places.projects, workAt - 3.4, 4.7, 415),
+    hang(text.places.skills, alleyEnd - 0.6, 4.7, 425),
   ];
 
   // ===== أبواب البيوت
@@ -167,7 +188,7 @@ export async function buildWorld(scene, tick) {
     const g = group([s * 2.86, 0, -z]);
     g.rotation.y = (-s * Math.PI) / 2;
     add(box(2.5, 3.5, 0.34), lime, [0, 1.75, 0], [0, 0, 0], g);
-    add(box(1.86, 2.98, 0.08), sm(await draw(() => T.doorTex(seed, col))), [0, 1.49, 0.2], [0, 0, 0], g);
+    later(z, async () => add(box(1.86, 2.98, 0.08), sm(await draw(() => T.doorTex(seed, col))), [0, 1.49, 0.2], [0, 0, 0], g));
   }
 
   // ===== رايات الخبرات
@@ -178,21 +199,16 @@ export async function buildWorld(scene, tick) {
     // نقطة التعليق فوق، فتنطوي اللوحة للأعلى لما تمر الكاميرا من تحتها
     const top = group([0, 4.5, -at(stop) - 1]);
     const g = group([0, -1.5, 0], top);
-    const m = add(
-      plane(1.86, 2.98),
-      sm(await draw(() => T.bannerTex(i, [y.year, y.sign[0], y.sign[1], colors[i]])), { cut: 1, flat: 1, sway: 1 }),
-      [0, 0, 0],
-      [0, 0, 0],
-      g,
-    );
+    later(at(stop), async () => {
+      const tex = await draw(() => T.bannerTex(i, [y.year, y.sign[0], y.sign[1], colors[i]]));
+      parts.hits.push({ mesh: add(plane(1.86, 2.98), sm(tex, { cut: 1, flat: 1, sway: 1 }), [0, 0, 0], [0, 0, 0], g), stop });
+    });
     add(box(2.3, 0.06, 0.06), wood, [0, 1.5, 0], [0, 0, 0], g);
     parts.exhibits[stop] = top;
-    parts.hits.push({ mesh: m, stop });
   }
 
   // ===== لقطات المشاريع معلقة على الحبال
   const loader = new THREE.TextureLoader();
-  const photos = await Promise.all(works.map((p) => loader.loadAsync(`/street/${p.id}.webp`)));
   const peg = mat({ color: "#e2b67c" });
   const card = mat({ color: "#ffffff" });
   for (let i = 0; i < works.length; i++) {
@@ -200,17 +216,22 @@ export async function buildWorld(scene, tick) {
     const z = -at(stop) - 1;
     const top = group([0, 4.4, z]);
     const g = group([0, -1.38, 0], top);
-    const map = photos[i];
-    map.colorSpace = THREE.NoColorSpace;
-    map.anisotropy = 8;
     add(box(2.3, 2.62, 0.03), card, [0, 0, 0], [0, 0, 0], g);
-    const m = add(plane(2.1, 2.1), mat({ map, kind: KIND.print, flat: 1 }), [0, 0.15, 0.022], [0, 0, 0], g);
-    add(plane(2.0, 0.3), sm(await draw(() => T.capTex(i, works[i].title)), { flat: 1 }), [0, -1.09, 0.022], [0, 0, 0], g);
+    later(at(stop), async () => {
+      const photo = loader.loadAsync(`/street/${works[i].id}.webp`).catch(() => null);
+      add(plane(2.0, 0.3), sm(await draw(() => T.capTex(i, works[i].title)), { flat: 1 }), [0, -1.09, 0.022], [0, 0, 0], g);
+      const map = await photo;
+      if (map) {
+        map.colorSpace = THREE.NoColorSpace;
+        map.anisotropy = 8;
+      }
+      const m = add(plane(2.1, 2.1), mat(map ? { map, kind: KIND.print, flat: 1 } : { color: "#dfe6f5", flat: 1 }), [0, 0.15, 0.022], [0, 0, 0], g);
+      parts.hits.push({ mesh: m, stop, open: true });
+    });
     for (const x of [-0.9, 0.9]) add(box(0.07, 0.22, 0.09), peg, [x, 1.32, 0], [0, 0, 0], g);
     rope(V3(-3.1, 4.4, z), V3(3.1, 4.4, z), 0.1, 0);
     parts.exhibits[stop] = top;
     parts.sway.push(g);
-    parts.hits.push({ mesh: m, stop, open: true });
   }
 
   // ===== المهارات: طائرات ورقية فوق الساحة
@@ -226,7 +247,7 @@ export async function buildWorld(scene, tick) {
     const g = group([x, y, -plazaAt - z]);
     g.scale.setScalar(1.6);
     g.userData = { x, y, z, phase: i * 1.7 };
-    add(kiteGeo, sm(await draw(() => T.kiteTex(i, name, TOOL_COLORS[i % 5]))), [0, 0, 0], [0, 0, 0], g);
+    later(plazaAt, async () => add(kiteGeo, sm(await draw(() => T.kiteTex(i, name, TOOL_COLORS[i % 5]))), [0, 0, 0], [0, 0, 0], g));
     add(tailGeo, iron, [0, 0, 0], [0, 0, 0], g);
     for (let k = 1; k < 5; k++) {
       const q = tail.getPointAt(k / 4.4);
@@ -240,14 +261,11 @@ export async function buildWorld(scene, tick) {
   add(new THREE.CylinderGeometry(0.07, 0.09, 3.7, 8), wood, [0, 1.85, 0], [0, 0, 0], post);
   add(new THREE.SphereGeometry(0.13, 10, 8), mat({ color: "#f3b61f" }), [0, 3.78, 0], [0, 0, 0], post);
   for (let i = 0; i < HREFS.length; i++) {
-    const m = add(
-      plane(2.15, 0.56),
-      sm(await draw(() => T.boardTex(i, text.boards[i], FLAGS[i])), { cut: 1, flat: 1 }),
-      [0.32, 3.3 - i * 0.62, 0.12],
-      [0, 0, (i % 2 ? 1 : -1) * 0.035],
-      post,
-    );
-    parts.hits.push({ mesh: m, stop: LAST, href: HREFS[i] });
+    later(contactAt - 14, async () => {
+      const tex = await draw(() => T.boardTex(i, text.boards[i], FLAGS[i]));
+      const m = add(plane(2.15, 0.56), sm(tex, { cut: 1, flat: 1 }), [0.32, 3.3 - i * 0.62, 0.12], [0, 0, (i % 2 ? 1 : -1) * 0.035], post);
+      parts.hits.push({ mesh: m, stop: LAST, href: HREFS[i] });
+    });
   }
   parts.post = post;
 

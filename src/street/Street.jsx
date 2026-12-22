@@ -2,15 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Card from "./Card";
 import { visit } from "../analytics";
-import { T } from "./content";
-import { Arrow, Button, Rip, Sky, Speaker } from "./paper";
+import { T, works } from "./content";
+import { Arrow, Button, Dials, Rip, Sky, Speaker } from "./paper";
 import { lang, LAST, pathOf, stopOf, stops } from "./route";
 import { Details, MapSheet } from "./Sheets";
 import { createSound } from "./sound";
 
-// الحارة تتبع وقت الرياض
-const hour = (new Date().getUTCHours() + 3) % 24;
-const dark = hour >= 18 || hour < 6;
+// تبدأ الحارة نهاراً، ويبقى اختيار الزائر لو بدّل اللغة
+const dark = window.sessionStorage.getItem("night") === "1";
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function Street() {
@@ -28,11 +27,16 @@ export default function Street() {
   const sound = useRef(null);
   const [night, setNight] = useState(dark);
   const [fold, setFold] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   const heading = useCallback((i) => {
     setAt(i);
     window.history.replaceState(window.history.state, "", pathOf(i));
   }, []);
+  useEffect(() => {
+    const { place, n } = stops[at];
+    document.title = place === "projects" ? `${works[n].title} | ${T.name}` : T.site;
+  }, [at]);
   const show = useCallback((i) => {
     setCard((c) => (i < 0 ? c && { ...c, out: true } : { i, out: false }));
     if (i >= 0) visit(pathOf(i));
@@ -103,7 +107,10 @@ export default function Street() {
   }, [start, heading, show, openSheet]);
 
   useEffect(() => street.current?.pause(!!sheet), [sheet]);
-  useEffect(() => street.current?.setNight(night), [night]);
+  useEffect(() => {
+    street.current?.setNight(night);
+    window.sessionStorage.setItem("night", night ? "1" : "0");
+  }, [night]);
   useEffect(() => () => sound.current?.close(), []);
   // الصوت مقفل حتى يشغله الزائر
   const toggleSound = () => {
@@ -188,18 +195,26 @@ export default function Street() {
         </div>
       )}
       {ready && (
-        <div className="absolute left-3 top-3 flex gap-2">
-          <Button href={pathOf(at, lang === "ar" ? "en" : "ar")} hrefLang={lang === "ar" ? "en" : "ar"} lang={lang === "ar" ? "en" : "ar"} seed={44}>
-            {T.other}
+        <div className="absolute left-3 top-3 flex gap-2 narrow:flex-col narrow:items-start rtl:narrow:items-end">
+          {/* في الجوال زر واحد يفتح الخيارات، فلا تغطي الأزرار اللوحات */}
+          <Button onClick={() => setMenu(!menu)} aria-label={T.options} aria-expanded={menu} seed={47} className="!hidden w-12 !px-0 narrow:!inline-flex">
+            <Dials open={menu} />
           </Button>
-          <Button onClick={toggleSound} aria-label={T.sound} aria-pressed={noisy} seed={45} className="w-12 !px-0">
-            <Speaker on={noisy} />
-          </Button>
-          {!failed && (
-            <Button onClick={() => setNight(!night)} aria-label={T.night} aria-pressed={night} seed={46} className="w-12 !px-0">
-              <Sky night={night} />
+          <div className={`flex gap-2 narrow:flex-col narrow:items-stretch ${menu ? "" : "narrow:hidden"}`}>
+            <Button href={pathOf(at, lang === "ar" ? "en" : "ar")} hrefLang={lang === "ar" ? "en" : "ar"} lang={lang === "ar" ? "en" : "ar"} seed={44}>
+              {T.other}
             </Button>
-          )}
+            <Button onClick={toggleSound} aria-label={T.sound} aria-pressed={noisy} seed={45} className="w-12 !px-0 narrow:w-auto narrow:!px-3">
+              <Speaker on={noisy} />
+              <span className="hidden narrow:inline">{T.sound}</span>
+            </Button>
+            {!failed && (
+              <Button onClick={() => setNight(!night)} aria-label={T.night} aria-pressed={night} seed={46} className="w-12 !px-0 narrow:w-auto narrow:!px-3">
+                <Sky night={night} />
+                <span className="hidden narrow:inline">{night ? T.day : T.night}</span>
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {sheet?.map && <MapSheet place={stops[at].place} go={go} onClose={closeSheet} />}
