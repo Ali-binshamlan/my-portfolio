@@ -2,10 +2,12 @@
 @import "@fontsource/patrick-hand/400.css";
 @import "@fontsource/londrina-solid/400.css";
 @import "@fontsource/londrina-solid/900.css";
+@import "@fontsource/playpen-sans-arabic/arabic-400.css";
+@import "@fontsource/lalezar/arabic-400.css";
 
 @theme {
-  --font-sans: "Patrick Hand", "Comic Sans MS", cursive;
-  --font-sign: "Londrina Solid", "Patrick Hand", cursive;
+  --font-sans: "Patrick Hand", "Playpen Sans Arabic", "Comic Sans MS", cursive;
+  --font-sign: "Londrina Solid", "Lalezar", "Patrick Hand", cursive;
   --color-paper: #f7f5ef;
   --color-ink: #16181e;
   --color-pen: #2f62d8;
@@ -15,7 +17,6 @@
 /* الطولي: البطاقة أسفل علي. القصير: جوال بالعرض */
 @custom-variant narrow (@media not all and (min-aspect-ratio: 1/1));
 @custom-variant short (@media (min-aspect-ratio: 1/1) and (max-height: 520px));
-
 @custom-variant tiny (@media (max-aspect-ratio: 1/1) and (max-height: 660px));
 
 /* شاشة واحدة بدون تمرير: العجلة تحرّك علي داخل الحارة */

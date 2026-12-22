@@ -1,5 +1,4 @@
-import { projects } from "../components/MyProjectsData";
-import { CV_URL, LINKS, SKILLS, YEARS } from "./content";
+import { CV_URL, HREFS, T, works } from "./content";
 import { firstOf, stops } from "./route";
 import { Button, Outline } from "./paper";
 
@@ -8,29 +7,29 @@ function contentOf(i, { go, open }) {
   if (place === "home")
     return {
       tag: "h1",
-      title: "Ali Bin Shamlan",
-      sub: "Software Engineer in Riyadh",
-      body: "I build production web applications with Next.js, React and TypeScript.",
+      title: T.name,
+      sub: T.role,
+      body: T.about,
       hint: (
         <>
-          <span className="pointer-coarse:hidden">Scroll to walk with me. Scroll fast and I run.</span>
-          <span className="hidden pointer-coarse:inline">Swipe up to walk with me.</span>
+          <span className="pointer-coarse:hidden">{T.scroll}</span>
+          <span className="hidden pointer-coarse:inline">{T.swipe}</span>
         </>
       ),
       actions: (
         <>
           <Button main onClick={() => go(firstOf("experience"))}>
-            Start walking
+            {T.start}
           </Button>
           <Button href={CV_URL} seed={12}>
-            Résumé
+            {T.resume}
           </Button>
         </>
       ),
     };
-  if (place === "experience") return { title: YEARS[n].title, sub: YEARS[n].when, body: YEARS[n].body };
+  if (place === "experience") return { title: T.years[n].title, sub: T.years[n].when, body: T.years[n].body };
   if (place === "projects") {
-    const p = projects[n];
+    const p = works[n];
     return {
       title: p.title,
       sub: p.title.includes(p.category) ? null : p.category,
@@ -39,32 +38,30 @@ function contentOf(i, { go, open }) {
         <>
           {p.demo && (
             <Button main href={p.demo}>
-              Open live site
+              {T.live}
             </Button>
           )}
           <Button main={!p.demo} seed={14} onClick={() => open(i)}>
-            Details
+            {T.details}
           </Button>
-          <span className="ml-1 tabular-nums">
-            {n + 1} of {projects.length}
-          </span>
+          <span className="ms-1 tabular-nums">{T.of(n + 1, works.length)}</span>
         </>
       ),
     };
   }
-  if (place === "skills") return { title: "Tools I use every day", body: SKILLS };
+  if (place === "skills") return { title: T.skillsTitle, body: T.skills };
   return {
-    title: "Let’s build something together",
+    title: T.contactTitle,
     actions: (
       <ul className="flex flex-wrap gap-x-5 gap-y-0 text-xl">
-        {LINKS.map(({ label, href }) => (
-          <li key={label}>
+        {HREFS.map((href, k) => (
+          <li key={href}>
             <a
               href={href}
               {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               className="inline-block py-1.5 text-pen underline decoration-2 underline-offset-4 hover:text-ink"
             >
-              {label}
+              {T.links[k]}
             </a>
           </li>
         ))}
@@ -75,7 +72,7 @@ function contentOf(i, { go, open }) {
             rel="noopener noreferrer"
             className="inline-block py-1.5 text-pen underline decoration-2 underline-offset-4 hover:text-ink"
           >
-            Résumé
+            {T.resume}
           </a>
         </li>
       </ul>
@@ -93,7 +90,7 @@ export default function Card({ i, out, go, open }) {
     >
       <Outline seed={20 + i} />
       <div className="relative">
-        <H className="font-sign text-[2.1rem] leading-none text-balance short:text-2xl narrow:text-3xl tiny:text-2xl">{title}</H>
+        <H className="font-sign text-[2.1rem] leading-none text-balance rtl:leading-tight short:text-2xl narrow:text-3xl tiny:text-2xl">{title}</H>
         {sub && <p className="mt-1.5 text-xl leading-tight text-pen short:text-lg">{sub}</p>}
         {body && (
           <p className="mt-2 leading-snug text-pretty short:line-clamp-2 short:text-base narrow:line-clamp-4 tiny:line-clamp-2 tiny:text-base">{body}</p>

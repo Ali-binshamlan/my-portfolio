@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Card from "./Card";
-import { Arrow, Button, Rip } from "./paper";
-import { LAST, pathOf, stopOf, stops } from "./route";
+import { T } from "./content";
+import { Arrow, Button, Rip, Speaker } from "./paper";
+import { lang, LAST, pathOf, stopOf, stops } from "./route";
 import { Details, MapSheet } from "./Sheets";
+import { createSound } from "./sound";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -18,6 +20,8 @@ export default function Street() {
   const [sheet, setSheet] = useState(null);
   const canvas = useRef(null);
   const street = useRef(null);
+  const [noisy, setNoisy] = useState(false);
+  const sound = useRef(null);
 
   const heading = useCallback((i) => {
     setAt(i);
@@ -66,7 +70,11 @@ export default function Street() {
             }, 350),
           onHeading: heading,
           onArrive: show,
-          onPage: setShut,
+          onPage: (closing) => {
+            setShut(closing);
+            sound.current?.rip();
+          },
+          onStep: (run) => sound.current?.step(run),
           onOpen: (i) => openSheet({ details: i }),
           onFail: fail,
         }),
@@ -83,6 +91,13 @@ export default function Street() {
   }, [start, heading, show, openSheet]);
 
   useEffect(() => street.current?.pause(!!sheet), [sheet]);
+  useEffect(() => () => sound.current?.close(), []);
+  // الصوت مقفل حتى يشغله الزائر
+  const toggleSound = () => {
+    sound.current ??= createSound();
+    sound.current.set(!noisy);
+    setNoisy(!noisy);
+  };
 
   const go = useCallback(
     (i) => {
@@ -139,21 +154,31 @@ export default function Street() {
   return (
     <main className="fixed inset-0 overflow-hidden bg-paper">
       {failed ? (
-        <img src="/street/still.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={`/street/still-${lang}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
       )}
       <div className="pointer-events-none absolute inset-0">{card && <Card key={`${card.i}`} {...card} go={go} open={(i) => openSheet({ details: i })} />}</div>
       {ready && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 short:bottom-3 short:left-auto short:right-3 short:translate-x-0 short:flex-col">
-          <Button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous stop" seed={41} className="w-12 !px-0">
+          <Button onClick={() => go(at - 1)} disabled={at === 0} aria-label={T.prev} seed={41} className="w-12 !px-0">
             <Arrow turn={180} />
           </Button>
           <Button onClick={() => openSheet({ map: true })} seed={42}>
-            Map
+            {T.map}
           </Button>
-          <Button onClick={() => go(at + 1)} disabled={at === LAST} aria-label="Next stop" seed={43} className="w-12 !px-0">
+          <Button onClick={() => go(at + 1)} disabled={at === LAST} aria-label={T.next} seed={43} className="w-12 !px-0">
             <Arrow />
+          </Button>
+        </div>
+      )}
+      {ready && (
+        <div className="absolute left-3 top-3 flex gap-2">
+          <Button href={pathOf(at, lang === "ar" ? "en" : "ar")} hrefLang={lang === "ar" ? "en" : "ar"} lang={lang === "ar" ? "en" : "ar"} seed={44}>
+            {T.other}
+          </Button>
+          <Button onClick={toggleSound} aria-label={T.sound} aria-pressed={noisy} seed={45} className="w-12 !px-0">
+            <Speaker on={noisy} />
           </Button>
         </div>
       )}

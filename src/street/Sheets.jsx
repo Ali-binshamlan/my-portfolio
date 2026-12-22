@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import { projects } from "../components/MyProjectsData";
-import { CV_URL } from "./content";
+import { CV_URL, T, works } from "./content";
 import { Button, Outline } from "./paper";
 import { firstOf, PLACES, stops } from "./route";
 import shots from "./shots.json";
@@ -26,8 +25,8 @@ function Sheet({ label, onClose, className, children }) {
     >
       <Outline seed={31} loose={0.7} />
       <div className="relative h-full">{children}</div>
-      <Button onClick={onClose} seed={33} className="!absolute right-4 top-4">
-        Close
+      <Button onClick={onClose} seed={33} className="!absolute end-4 top-4">
+        {T.close}
       </Button>
     </dialog>
   );
@@ -38,7 +37,7 @@ const List = ({ title, items }) => (
     <h3 className="mt-7 font-sign text-2xl">{title}</h3>
     <ul className="mt-2 space-y-2 leading-snug">
       {items.map((t) => (
-        <li key={t} className="relative pl-6 before:absolute before:left-1 before:top-[.55em] before:h-1 before:w-3 before:-rotate-6 before:bg-pen">
+        <li key={t} className="relative ps-6 before:absolute before:start-1 before:top-[.55em] before:h-1 before:w-3 before:-rotate-6 before:bg-pen">
           {t}
         </li>
       ))}
@@ -47,36 +46,29 @@ const List = ({ title, items }) => (
 );
 
 export function Details({ i, onClose }) {
-  const p = projects[stops[i].n];
+  const p = works[stops[i].n];
   return (
     <Sheet label={p.title} onClose={onClose} className="h-[min(92svh,60rem)] w-[min(94vw,76rem)]">
       <div className="absolute inset-x-1 inset-y-2 touch-pan-y overflow-y-auto overscroll-contain px-5 py-6 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10 md:px-9 md:py-8">
         <div>
-          <h2 className="pr-24 font-sign text-4xl leading-none text-balance md:text-5xl md:pr-0">{p.title}</h2>
+          <h2 className="pe-24 font-sign text-4xl leading-none text-balance rtl:leading-tight md:pe-0 md:text-5xl">{p.title}</h2>
           {!p.title.includes(p.category) && <p className="mt-2 text-2xl text-pen">{p.category}</p>}
           <p className="mt-4 text-xl leading-snug text-pretty">{p.description}</p>
           {p.demo && (
             <Button main href={p.demo} className="mt-5">
-              Open live site
+              {T.live}
             </Button>
           )}
-          <h3 className="mt-7 font-sign text-2xl">Built with</h3>
-          <p className="mt-1 leading-snug">{p.technologies.join(", ")}</p>
-          <List title="What it does" items={p.keyFeatures} />
-          <List title="What was hard" items={p.challenges} />
+          <h3 className="mt-7 font-sign text-2xl">{T.builtWith}</h3>
+          <p className="mt-1 leading-snug">{p.technologies.join(T.comma)}</p>
+          <List title={T.features} items={p.keyFeatures} />
+          <List title={T.challenges} items={p.challenges} />
         </div>
         <div className="mt-9 space-y-6 md:mt-14">
           {shots[p.id].map(([w, h], k) => (
             <div key={k} className="relative p-2" style={{ maxWidth: w + 16 }}>
               <Outline seed={50 + k} loose={0.5} fill="#fff" />
-              <img
-                src={`/shots/${p.id}-${k + 1}.webp`}
-                width={w}
-                height={h}
-                loading="lazy"
-                alt={`${p.title} screenshot ${k + 1}`}
-                className="relative h-auto w-full"
-              />
+              <img src={`/shots/${p.id}-${k + 1}.webp`} width={w} height={h} loading="lazy" alt={T.shot(p.title, k + 1)} className="relative h-auto w-full" />
             </div>
           ))}
         </div>
@@ -96,10 +88,10 @@ const ICONS = {
 
 export function MapSheet({ place, go, onClose }) {
   return (
-    <Sheet label="Map" onClose={onClose} className="h-fit w-[min(92vw,58rem)]">
-      <div className="px-6 py-7 md:px-10 md:py-9">
-        <h2 className="font-sign text-4xl leading-none">Map</h2>
-        <nav className="relative mt-7">
+    <Sheet label={T.map} onClose={onClose} className="h-fit w-[min(92vw,58rem)]">
+      <div className="px-6 py-7 tiny:py-5 md:px-10 md:py-9">
+        <h2 className="font-sign text-4xl leading-none rtl:leading-tight">{T.map}</h2>
+        <nav className="relative mt-7 tiny:mt-5">
           <svg aria-hidden viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-x-[8%] top-6 hidden h-10 w-[84%] md:block">
             <path
               d="M0 10C12 0 18 20 30 11S52 2 62 11S88 18 100 8"
@@ -112,7 +104,7 @@ export function MapSheet({ place, go, onClose }) {
             />
           </svg>
           <ul className="relative grid gap-1 md:grid-cols-5">
-            {PLACES.map(([id, name]) => (
+            {PLACES.map((id, k) => (
               <li key={id}>
                 <button
                   onClick={() => {
@@ -122,9 +114,9 @@ export function MapSheet({ place, go, onClose }) {
                   aria-current={id === place ? "location" : undefined}
                   className="group flex w-full items-center gap-4 py-1 text-2xl md:flex-col md:gap-2"
                 >
-                  <span className="relative grid size-16 place-items-center md:size-22">
+                  <span className="relative grid size-16 place-items-center tiny:size-13 md:size-22">
                     <Outline
-                      seed={70 + name.length}
+                      seed={75 + k}
                       loose={4}
                       fill={id === place ? "var(--color-sun)" : "var(--color-paper)"}
                       className="group-hover:[&_path:first-of-type]:[fill:var(--color-sun)]"
@@ -143,16 +135,16 @@ export function MapSheet({ place, go, onClose }) {
                     </svg>
                   </span>
                   <span>
-                    {name}
-                    {id === place && <span className="text-pen"> (here)</span>}
+                    {T.places[id]}
+                    {id === place && <span className="text-pen"> ({T.here})</span>}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
         </nav>
-        <Button href={CV_URL} className="mt-6">
-          Résumé
+        <Button href={CV_URL} className="mt-6 tiny:mt-3">
+          {T.resume}
         </Button>
       </div>
     </Sheet>

@@ -45,7 +45,9 @@ void main() {
       c = min(c * vec3(2.5, 2.6, 2.3) + .03, 1.);
       k = smoothstep(.05, .2, e) * .55;
     } else if (kind > 3.5) { // الشعر: خصلات بدون حبر كثيف
-      k = smoothstep(.62, .25, n.y * .5 + .5) * .55;
+      float up = n.y * .5 + .5;
+      k = smoothstep(.6, .2, up) * .6;
+      c *= mix(.85, 2.1, smoothstep(.72, .98, up));
       n = normalize(n + vec3(0., 0., 3.));
     } else { // البشرة
       c = min(pow(c, vec3(.72)) * 1.12, 1.);

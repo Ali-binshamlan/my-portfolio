@@ -259,7 +259,7 @@ export const signTex = (t, seed, c = "#e2b67c") =>
       D.i.globalAlpha = 0.85;
       D.i.fillRect(60, 58, 648, 126);
       D.i.globalAlpha = 1;
-      D.text(t, 384, 126, t.length > 14 ? 82 : 116);
+      D.text(t, 384, 126, 116, { max: 620 });
       for (const [x, y] of [
         [32, 32],
         [736, 32],
@@ -527,8 +527,8 @@ export const bannerTex = (i, [y, a, b, c]) =>
       );
       D.rect(70, 250, 500, 370, 4);
       D.text(y, 320, 376, 220, { weight: 900 });
-      D.text(a, 320, 508, 58, { font: "Patrick Hand" });
-      D.text(b, 320, 570, 50, { font: "Patrick Hand" });
+      D.text(a, 320, 508, 58, { max: 510, font: "Patrick Hand" });
+      D.text(b, 320, 570, 50, { max: 510, font: "Patrick Hand" });
       for (let k = 0; k < 6; k++) {
         const x = 90 + k * 92;
         D.path(
@@ -606,17 +606,17 @@ export const kiteTex = (i, n, c) =>
     c,
   );
 
-export const nameTex = () =>
+export const nameTex = (t) =>
   sheet(
     1536,
     640,
     500,
     (D) => {
-      D.text("ALI", 768, 340, 640, { weight: 900, outline: 16, color: "#2f62d8" });
+      D.text(t, 768, 304, 640, { weight: 900, max: 1440, tall: 560, outline: 16, color: "#2f62d8" });
     },
     "#fff",
   );
-export const subTex = () =>
+export const subTex = (t) =>
   sheet(
     1024,
     150,
@@ -647,7 +647,7 @@ export const subTex = () =>
         ],
         6,
       );
-      D.text("Software Engineer in Riyadh", 512, 76, 82, { font: "Patrick Hand" });
+      D.text(t, 512, 76, 82, { max: 940, font: "Patrick Hand" });
     },
     null,
   );
@@ -657,7 +657,7 @@ export const capTex = (i, t) =>
     96,
     40 + i,
     (D) => {
-      D.text(t, 320, 50, t.length > 20 ? 46 : 64, { font: "Patrick Hand" });
+      D.text(t, 320, 50, 64, { max: 610, font: "Patrick Hand" });
     },
     "#fff",
   );
@@ -697,7 +697,7 @@ export const boardTex = (i, t, c) =>
         ],
         "#fbf6ea",
       );
-      D.text(t, 340, 102, 100);
+      D.text(t, 340, 102, 100, { max: 520 });
     },
     null,
   );

@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { setQuality } from "./draw";
 import { KIND, mat, pipeline, shared } from "./gfx";
-import { LAST, stops } from "./route";
+import { lang, LAST, stops } from "./route";
 import { buildWorld } from "./world";
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
@@ -13,6 +13,7 @@ const JUMP = 24; // أبعد من هذا: تنطوي الورقة وننتقل
 const INTRO = 4.3;
 const STEPS = 60; // عدد خطوات التحميل التقريبي
 const FONTS = ['400 40px "Patrick Hand"', '400 40px "Londrina Solid"', '900 40px "Londrina Solid"'];
+const ARABIC = ['400 40px "Playpen Sans Arabic"', '400 40px "Lalezar"'];
 const COLORS = { hair: "#33282a", shoes: "#2b2d33", suit: "#ffffff" };
 
 // منحنى يمر بكل المحطات بدون أن يتجاوزها
@@ -36,7 +37,7 @@ function curve(keys) {
   };
 }
 
-export async function createStreet(canvas, { signal, start, reduced, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onFail }) {
+export async function createStreet(canvas, { signal, start, reduced, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onFail }) {
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -66,6 +67,7 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
   const model = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/street/ali.glb");
   model.catch(() => {});
   await Promise.all(FONTS.map((f) => document.fonts.load(f)));
+  if (lang === "ar") await Promise.all(ARABIC.map((f) => document.fonts.load(f, "علي")));
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
   const world = await buildWorld(scene, tick);
@@ -138,6 +140,11 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     world.name.position.y = m(0, 0.72);
     world.post.position.x = m(1.05, 0.36);
     world.post.scale.setScalar(m(1, 0.8));
+    // كل لوحة قسم في الجهة الفاضية بجانب آخر راية قبلها
+    world.signs.forEach((g, i) => {
+      g.position.x = i < 2 ? m(0.68, 1.68) : m(-0.68, -1.8);
+      g.scale.setScalar(m(1, i < 2 ? 0.74 : 0.6));
+    });
     for (const k of world.kites) {
       const { x, y } = k.userData;
       k.position.x = x * m(1, 0.52);
@@ -341,6 +348,7 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
       const f = feet[foot++ % feet.length];
       f.position.set(k[1] + (foot % 2 ? 0.1 : -0.1), 0.012, z + Math.sign(st.v) * 0.3);
       f.userData.age = 0;
+      if (v > 0.4) onStep(run > 0.5);
     }
     const place = stops[st.i].place;
     const wave = place === "home" || place === "contact" ? 1 : 0;
@@ -422,6 +430,11 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
       f.scale.set(0.75 * c, 1.75 * c, 1);
     }
     world.name.visible = cam.position.z > -8.6;
+    const sign = world.signs[0];
+    sign.userData.up = damp(sign.userData.up ?? 1, st.s > 12.8 ? 0 : 1, 5, dt);
+    sign.position.y = 4.95 + sign.userData.up * 5;
+    sign.rotation.z = Math.sin(t * 1.3) * 0.012;
+    sign.visible = sign.userData.up < 0.97;
     if (pointer) canvas.style.cursor = !st.hold && pick(...pointer) ? "pointer" : "";
   };
 
@@ -476,6 +489,18 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     },
     next: (d) => go(st.i + d),
   };
+  // للتصوير فقط: صورة المشاركة ولقطات الفحص
+  if (import.meta.env.DEV)
+    api.shot = ({ yaw = 0, from, to, fov = 38, colour }) => {
+      hero.rotation.y = yaw;
+      const p = hero.position;
+      cam.position.set(p.x + from[0], from[1], p.z + from[2]);
+      cam.lookAt(p.x + to[0], to[1], p.z + to[2]);
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+      if (colour) shared.rad.value.set(colour, colour + 2.4);
+      pipe.render(scene, cam);
+    };
   if (dead) throw new Error("disposed");
   step(0.016);
   await new Promise((res) => setTimeout(res, 30));

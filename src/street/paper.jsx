@@ -1,3 +1,4 @@
+import { T } from "./content";
 import { rng } from "./rng";
 
 // إطار مرسوم باليد حول أي مربع: خطوطه تمتد مع المقاس وسماكتها ثابتة
@@ -65,6 +66,19 @@ export const Arrow = ({ turn = 0 }) => (
   </svg>
 );
 
+export const Speaker = ({ on }) => (
+  <svg aria-hidden viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3.4 9.300L7.300 9.100L12.200 4.700L12 19.400L7.100 15.100L3.200 14.800Z" />
+    <path
+      d={
+        on
+          ? "M15.300 9C16.700 10.800 16.800 13.200 15.200 15.100M18 6.300C21.200 9.700 21 14.400 18.100 17.800"
+          : "M16 9.300L21 14.800M20.900 9.200L15.900 14.900"
+      }
+    />
+  </svg>
+);
+
 const zr = rng(8);
 const TEAR = Array.from({ length: 23 }, (_, k) => [50 + (zr() - 0.5) * 8, (100 * k) / 22]);
 const edge = TEAR.map(([x, y]) => `${x}% ${y}%`).join(",");
@@ -93,7 +107,7 @@ export function Rip({ open, progress }) {
           <p role="status" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-7 py-1 font-sign text-7xl font-black tabular-nums">
             <Outline seed={5} loose={4} wide={4} />
             <span className="relative">
-              {n}%<span className="sr-only"> loaded</span>
+              {n}%<span className="sr-only"> {T.loaded}</span>
             </span>
           </p>
         )}

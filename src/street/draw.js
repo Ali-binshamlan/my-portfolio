@@ -153,28 +153,43 @@ export function sheet(w, h, seed, fn, base = "#fff") {
       i.fillRect(x, y, w, h);
     },
     text(t, x, y, size, o = {}) {
-      const f = `${o.weight || 400} ${size}px ${o.font || "Londrina Solid"}`;
+      const arabic = /[\u0600-\u06ff]/.test(t);
+      const family = o.font === "Patrick Hand" ? '"Patrick Hand", "Playpen Sans Arabic"' : '"Londrina Solid", "Lalezar"';
+      let dy = 0;
       for (const g of [i, p]) {
-        g.font = f;
-        g.textAlign = o.align || "center";
+        g.direction = arabic ? "rtl" : "ltr";
+        g.textAlign = "center";
         g.textBaseline = "middle";
+        g.font = `${arabic ? 400 : o.weight || 400} ${size}px ${family}`;
+        // النص الأطول من مكانه يصغر حتى يدخل
+        const wide = g.measureText(t).width;
+        let k = Math.min(1, o.max / wide || 1);
+        g.font = g.font.replace(/[\d.]+px/, `${size * k}px`);
+        // لوحة الاسم الكبير: نقاط الياء تنزل تحت السطر، فنوسّط الحروف بحدودها الفعلية
+        if (o.tall) {
+          const m = g.measureText(t);
+          k *= Math.min(1, o.tall / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+          g.font = g.font.replace(/[\d.]+px/, `${size * k}px`);
+          const f = g.measureText(t);
+          dy = (f.actualBoundingBoxAscent - f.actualBoundingBoxDescent) / 2;
+        }
       }
-      if (o.outline) {
-        i.lineWidth = o.outline;
-        i.strokeStyle = "#16181e";
-        i.fillStyle = "#fff";
-        i.fillText(t, x, y);
-        i.strokeText(t, x, y);
-        i.lineWidth = o.outline * 0.35;
-        i.strokeText(t, x + 3, y - 2);
-        p.fillStyle = o.color || "#2f62d8";
-        p.fillText(t, x, y);
-      } else {
+      y += dy;
+      p.fillStyle = o.color || "#16181e";
+      p.fillText(t, x, y);
+      if (!o.outline) {
         i.fillStyle = "#16181e";
         i.fillText(t, x, y);
-        p.fillStyle = o.color || "#16181e";
-        p.fillText(t, x, y);
+        return;
       }
+      // الحد يُرسم أولاً ثم يُفرّغ الداخل، فلا تظهر خطوط بين الحروف العربية المتصلة
+      i.strokeStyle = "#16181e";
+      i.lineWidth = o.outline * 0.35;
+      i.strokeText(t, x + 3, y - 2);
+      i.lineWidth = o.outline * 1.6;
+      i.strokeText(t, x, y);
+      i.fillStyle = "#fff";
+      i.fillText(t, x, y);
     },
   };
   fn(D);

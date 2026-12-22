@@ -12,4 +12,6 @@ export default defineConfig({
     [react()],
   
   ],
+  // صفحة لكل لغة، حتى تظهر الصورة والعنوان الصحيح عند مشاركة الرابط
+  build: { rollupOptions: { input: ['index.html', 'ar.html'] } },
 })

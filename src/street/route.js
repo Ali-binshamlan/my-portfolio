@@ -14,21 +14,20 @@ export const stops = [
   { place: "contact", at: PLAZA + 17 },
 ];
 export const LAST = stops.length - 1;
-export const PLACES = [
-  ["home", "Home"],
-  ["experience", "Experience"],
-  ["projects", "Projects"],
-  ["skills", "Skills"],
-  ["contact", "Contact"],
-];
+export const PLACES = ["home", "experience", "projects", "skills", "contact"];
 export const firstOf = (place) => stops.findIndex((s) => s.place === place);
 
-export const pathOf = (i) => {
+// النسخة العربية تحت /ar
+export const langOf = (pathname) => (/^\/ar(\/|$)/.test(pathname) ? "ar" : "en");
+export const lang = langOf(window.location.pathname);
+export const pathOf = (i, to = lang) => {
   const s = stops[i];
-  if (s.place === "projects") return `/projects/${s.id}`;
-  return s.place === "home" ? "/" : `/#${s.place}`;
+  const root = to === "ar" ? "/ar" : "";
+  if (s.place === "projects") return `${root}/projects/${s.id}`;
+  return (root || "/") + (s.place === "home" ? "" : `#${s.place}`);
 };
-export const stopOf = ({ pathname, hash }) => {
+export const stopOf = ({ pathname: full, hash }) => {
+  const pathname = full.replace(/^\/ar(?=\/|$)/, "");
   const id = pathname.match(/^\/projects\/([^/]+)/)?.[1];
   const i = stops.findIndex((s) => s.id && s.id === id);
   if (i > 0) return i;
