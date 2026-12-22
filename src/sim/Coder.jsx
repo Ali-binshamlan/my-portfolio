@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Sparkles, Text3D, Center, RoundedBox, useTexture } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { Float, Text3D, Center, RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import fontUrl from "three/examples/fonts/helvetiker_bold.typeface.json?url";
 
@@ -26,7 +26,7 @@ const CODE = [
   [["};", C.punc]],
   [],
   [["export default function ", C.kw], ["App", C.fn], ["() {", C.punc]],
-  [["  return ", C.kw], ["<", C.punc], ["Experience ", C.fn], ["in3D ", C.prop], ["/>", C.punc], [";", C.punc]],
+  [["  return ", C.kw], ["<", C.punc], ["Experience ", C.fn], ["live ", C.prop], ["/>", C.punc], [";", C.punc]],
   [["}", C.punc]],
 ];
 const TOTAL_CHARS = CODE.reduce((n, line) => n + line.reduce((m, [t]) => m + t.length, 0) + 1, 0);
@@ -144,18 +144,18 @@ function Chair() {
   return (
     <group position={[0, 0, -0.28]}>
       <RoundedBox args={[0.9, 0.12, 0.85]} radius={0.05} position={[0, 0.85, 0]}>
-        <meshStandardMaterial color="#1c1830" roughness={0.6} />
+        <meshStandardMaterial color="#3a4056" roughness={0.6} />
       </RoundedBox>
       <RoundedBox args={[0.86, 1.05, 0.1]} radius={0.06} position={[0, 1.45, -0.44]} rotation={[-0.1, 0, 0]}>
-        <meshStandardMaterial color="#1c1830" roughness={0.6} />
+        <meshStandardMaterial color="#3a4056" roughness={0.6} />
       </RoundedBox>
       <mesh position={[0, 1.45, -0.385]} rotation={[-0.1, 0, 0]}>
         <boxGeometry args={[0.5, 0.7, 0.02]} />
-        <meshStandardMaterial color="#7c3aed" emissive="#7c3aed" emissiveIntensity={0.6} />
+        <meshStandardMaterial color="#2c3cff" emissive="#2c3cff" emissiveIntensity={0.4} />
       </mesh>
       <mesh position={[0, 0.5, 0]}>
         <cylinderGeometry args={[0.04, 0.05, 0.6, 12]} />
-        <meshStandardMaterial color="#9ca3af" metalness={0.9} roughness={0.2} />
+        <meshStandardMaterial color="#aeb5c4" roughness={0.5} />
       </mesh>
       {Array.from({ length: 5 }).map((_, i) => {
         const a = (i / 5) * Math.PI * 2;
@@ -163,7 +163,7 @@ function Chair() {
           <group key={i} rotation={[0, a, 0]}>
             <mesh position={[0.22, 0.17, 0]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.03, 0.03, 0.44, 8]} />
-              <meshStandardMaterial color="#2a2d3e" metalness={0.8} roughness={0.3} />
+              <meshStandardMaterial color="#8b93a5" roughness={0.5} />
             </mesh>
             <mesh position={[0.42, 0.07, 0]}>
               <sphereGeometry args={[0.055, 12, 12]} />
@@ -181,33 +181,32 @@ function Desk() {
   return (
     <group>
       <RoundedBox args={[2.7, 0.08, 1.15]} radius={0.03} position={[0, 1.3, 0.62]}>
-        <meshStandardMaterial color="#2b2140" roughness={0.5} metalness={0.2} />
+        <meshStandardMaterial color="#ffffff" roughness={0.55} />
       </RoundedBox>
       <mesh position={[0, 1.255, 1.195]}>
         <boxGeometry args={[2.66, 0.02, 0.01]} />
-        <meshBasicMaterial color="#c084fc" toneMapped={false} />
+        <meshBasicMaterial color="#2c3cff" toneMapped={false} />
       </mesh>
       {[[-1.25, 0.12], [1.25, 0.12], [-1.25, 1.12], [1.25, 1.12]].map(([x, z], i) => (
         <mesh key={i} position={[x, 0.63, z]}>
           <boxGeometry args={[0.06, 1.26, 0.06]} />
-          <meshStandardMaterial color="#1a1528" metalness={0.6} roughness={0.3} />
+          <meshStandardMaterial color="#aeb5c4" roughness={0.5} />
         </mesh>
       ))}
       {/* كوب قهوة */}
       <group position={[0.9, 1.42, 0.5]}>
         <mesh>
           <cylinderGeometry args={[0.08, 0.07, 0.17, 20]} />
-          <meshToonMaterial color="#f5f3ff" />
+          <meshToonMaterial color="#ffffff" />
         </mesh>
         <mesh position={[0.09, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <torusGeometry args={[0.045, 0.012, 8, 16]} />
-          <meshToonMaterial color="#f5f3ff" />
+          <meshToonMaterial color="#ffffff" />
         </mesh>
         <mesh position={[0, 0.086, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.07, 20]} />
           <meshBasicMaterial color="#3b2416" />
         </mesh>
-        <Sparkles count={10} scale={[0.15, 0.4, 0.15]} position={[0, 0.3, 0]} size={3} speed={0.6} color="#e9d5ff" />
       </group>
     </group>
   );
@@ -218,15 +217,15 @@ function DeskLaptop({ tex }) {
   return (
     <group position={[0, 1.36, 0.6]}>
       <RoundedBox args={[0.92, 0.04, 0.62]} radius={0.015}>
-        <meshStandardMaterial color="#3a3f52" metalness={0.85} roughness={0.25} />
+        <meshStandardMaterial color="#c3c9d6" metalness={0.15} roughness={0.45} />
       </RoundedBox>
       <mesh position={[0, 0.022, -0.05]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[0.9, 0.36]} />
-        <meshStandardMaterial color="#14161f" emissive="#7c3aed" emissiveIntensity={0.25} />
+        <meshStandardMaterial color="#14161f" emissive="#2c3cff" emissiveIntensity={0.25} />
       </mesh>
       <group position={[0, 0.02, 0.3]} rotation={[0.3, 0, 0]}>
         <RoundedBox args={[0.92, 0.56, 0.03]} radius={0.015} position={[0, 0.28, 0]}>
-          <meshStandardMaterial color="#3a3f52" metalness={0.85} roughness={0.25} />
+          <meshStandardMaterial color="#c3c9d6" metalness={0.15} roughness={0.45} />
         </RoundedBox>
         <mesh position={[0, 0.28, -0.017]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[0.85, 0.5]} />
@@ -236,18 +235,18 @@ function DeskLaptop({ tex }) {
           <Center>
             <Text3D font={fontUrl} size={0.13} height={0.01} curveSegments={4}>
               {"</>"}
-              <meshBasicMaterial color="#c084fc" toneMapped={false} />
+              <meshBasicMaterial color="#2c3cff" toneMapped={false} />
             </Text3D>
           </Center>
         </group>
-        <pointLight position={[0, 0.35, -0.4]} intensity={2.5} color="#8b5cf6" distance={1.6} />
+        <pointLight position={[0, 0.35, -0.4]} intensity={2.5} color="#6f7bff" distance={1.6} />
       </group>
     </group>
   );
 }
 
 // الشخصية الكرتونية جالسة وتبرمج
-function Coder({ tex }) {
+export function Coder({ tex }) {
   const head = useRef();
   const leftHand = useRef();
   const rightHand = useRef();
@@ -356,24 +355,11 @@ function Coder({ tex }) {
         </group>
       ))}
 
-      {/* شاشة هولوغرام عائمة تعرض الكود */}
-      <Float speed={1.4} floatIntensity={0.5} rotationIntensity={0.05}>
-        <group position={[1.45, 2.4, 0.2]} rotation={[0, -0.5, 0]} scale={0.82}>
-          <mesh position={[0, 0, -0.01]}>
-            <planeGeometry args={[1.62, 1.06]} />
-            <meshBasicMaterial color="#7c3aed" transparent opacity={0.35} toneMapped={false} />
-          </mesh>
-          <mesh>
-            <planeGeometry args={[1.5, 0.94]} />
-            <meshBasicMaterial map={tex} transparent opacity={0.92} toneMapped={false} />
-          </mesh>
-        </group>
-      </Float>
     </group>
   );
 }
 
-function CodeSource({ children }) {
+export function CodeSource({ children }) {
   const { ctx, tex } = useCodeTexture();
   const state = useRef({ chars: 0, acc: 0, hold: 0 });
   useFrame((s, delta) => {
@@ -393,7 +379,7 @@ function CodeSource({ children }) {
 }
 
 // ---------- رموز برمجية ثلاثية الأبعاد طائرة ----------
-function Symbol3D({ text, position, color, size = 0.45, speed = 1 }) {
+export function Symbol3D({ text, position, color, size = 0.45, speed = 1 }) {
   const ref = useRef();
   useFrame((s) => {
     ref.current.rotation.y = Math.sin(s.clock.elapsedTime * 0.6 * speed) * 0.5;
@@ -404,7 +390,7 @@ function Symbol3D({ text, position, color, size = 0.45, speed = 1 }) {
         <Center>
           <Text3D font={fontUrl} size={size} height={0.16} bevelEnabled bevelSize={0.015} bevelThickness={0.03} curveSegments={6}>
             {text}
-            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.35} metalness={0.6} roughness={0.2} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} metalness={0.1} roughness={0.4} />
           </Text3D>
         </Center>
       </group>
@@ -412,43 +398,3 @@ function Symbol3D({ text, position, color, size = 0.45, speed = 1 }) {
   );
 }
 
-// ---------- يتفاعل المشهد مع الماوس والتمرير ----------
-function Rig({ children }) {
-  const ref = useRef();
-  useFrame((s) => {
-    const g = ref.current;
-    g.rotation.y += (s.pointer.x * 0.3 - 0.3 - g.rotation.y) * 0.06;
-    g.rotation.x += (-s.pointer.y * 0.1 - g.rotation.x) * 0.06;
-    const base = s.size.width / s.size.height < 0.9 ? 0.9 : 1.02;
-    g.scale.setScalar(THREE.MathUtils.lerp(g.scale.x, base, 0.05));
-  });
-  return (
-    <group ref={ref} scale={0.01}>
-      {children}
-    </group>
-  );
-}
-
-export default function HeroScene() {
-  return (
-    <Canvas camera={{ position: [0, 0.45, 6.2], fov: 42 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}>
-      <ambientLight intensity={0.45} />
-      <directionalLight position={[5, 6, 5]} intensity={1.6} />
-      <pointLight position={[-4, 1, 3]} intensity={10} color="#f472b6" />
-      <directionalLight position={[-2, 3, 4]} intensity={0.9} color="#ffe4cc" />
-      <pointLight position={[4, 2, -2]} intensity={30} color="#60a5fa" />
-
-      <Rig>
-        <group position={[0, -1.55, 0]}>
-          <CodeSource>{(tex) => <Coder tex={tex} />}</CodeSource>
-        </group>
-        <Symbol3D text="</>" position={[-1.9, 1.75, -0.6]} color="#17694f" size={0.45} />
-        <Symbol3D text="{ }" position={[-2.0, 0.2, 0.3]} color="#b5531f" size={0.4} speed={0.8} />
-        <Symbol3D text="=>" position={[2.0, -0.6, 0.6]} color="#17694f" size={0.38} speed={1.2} />
-        <Symbol3D text=";" position={[0.6, 2.0, -1.2]} color="#1b2433" size={0.45} speed={1.1} />
-      </Rig>
-
-      <Sparkles count={22} scale={[6, 6, 4]} size={3} speed={0.4} color="#ffffff" />
-    </Canvas>
-  );
-}
