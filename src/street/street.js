@@ -1,0 +1,486 @@
+// حركة علي في الحارة: العجلة أو السحب يحدد إلى أين يمشي، والمسافة تحدد هل يمشي أو يركض
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { setQuality } from "./draw";
+import { KIND, mat, pipeline, shared } from "./gfx";
+import { LAST, stops } from "./route";
+import { buildWorld } from "./world";
+
+const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
+const LEAD = 15; // أبعد نقطة قدام علي بالأمتار
+const JUMP = 24; // أبعد من هذا: تنطوي الورقة وننتقل
+const INTRO = 4.3;
+const STEPS = 60; // عدد خطوات التحميل التقريبي
+const FONTS = ['400 40px "Patrick Hand"', '400 40px "Londrina Solid"', '900 40px "Londrina Solid"'];
+const COLORS = { hair: "#33282a", shoes: "#2b2d33", suit: "#ffffff" };
+
+// منحنى يمر بكل المحطات بدون أن يتجاوزها
+function curve(keys) {
+  const at = (i) => keys[clamp(i, 0, keys.length - 1)];
+  return (s) => {
+    let i = 0;
+    while (i < keys.length - 2 && s > keys[i + 1][0]) i++;
+    const [a, b, p, n] = [at(i), at(i + 1), at(i - 1), at(i + 2)];
+    const h = b[0] - a[0];
+    const u = clamp((s - a[0]) / h, 0, 1);
+    const u2 = u * u;
+    const u3 = u2 * u;
+    const slope = (d0, d1, w) => (d0 * d1 <= 0 ? 0 : Math.sign(d1) * Math.min(Math.abs(w), 3 * Math.abs(d0), 3 * Math.abs(d1)));
+    return a.map((v, j) => {
+      const d = b[j] - v;
+      const m0 = i ? slope(d, ((v - p[j]) / (a[0] - p[0])) * h, ((b[j] - p[j]) / (b[0] - p[0])) * h) : 0;
+      const m1 = i < keys.length - 2 ? slope(d, ((n[j] - b[j]) / (n[0] - b[0])) * h, ((n[j] - v) / (n[0] - a[0])) * h) : 0;
+      return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b[j] + (u3 - u2) * m1;
+    });
+  };
+}
+
+export async function createStreet(canvas, { signal, start, reduced, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onFail }) {
+  const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.autoClear = false;
+  setQuality(phone ? 0.5 : 0.75);
+  let dead = false;
+  const cleanup = [() => renderer.dispose()];
+  const dispose = () => {
+    dead = true;
+    renderer.setAnimationLoop(null);
+    cleanup.forEach((f) => f());
+  };
+  signal.addEventListener("abort", dispose);
+  const listen = (el, type, fn, opt) => {
+    el.addEventListener(type, fn, opt);
+    cleanup.push(() => el.removeEventListener(type, fn, opt));
+  };
+  listen(canvas, "webglcontextlost", () => !dead && onFail());
+
+  let done = 0;
+  const tick = async () => {
+    onProgress(Math.min(98, (++done / STEPS) * 100));
+    await new Promise((res) => setTimeout(res));
+    if (dead) throw new Error("disposed");
+  };
+
+  const model = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/street/ali.glb");
+  model.catch(() => {});
+  await Promise.all(FONTS.map((f) => document.fonts.load(f)));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
+  const world = await buildWorld(scene, tick);
+
+  // ===== علي
+  const gltf = await model;
+  const hero = new THREE.Group().add(gltf.scene);
+  scene.add(hero);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const name = o.material.name;
+    if (name === "visor") return void (o.visible = false);
+    const map = o.material.map || undefined;
+    if (map) map.colorSpace = THREE.NoColorSpace;
+    const face = name === "skin" || name === "eyes";
+    o.material = mat({
+      map,
+      color: COLORS[name] || "#fff",
+      kind: face ? KIND.skin : name === "suit" ? KIND.cloth : name === "hair" ? KIND.hair : 0,
+      paint: 1,
+      ...(face ? { id: 0.5 } : {}),
+    });
+  });
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const act = {};
+  for (const clip of gltf.animations) {
+    act[clip.name] = mixer.clipAction(clip);
+    act[clip.name].play();
+    act[clip.name].weight = 0;
+  }
+  // آثار الأقدام
+  const printGeo = new THREE.CircleGeometry(0.075, 14);
+  const printMat = mat({ color: "#2f62d8", paint: 1, flat: 1 });
+  const feet = Array.from({ length: 20 }, () => {
+    const m = new THREE.Mesh(printGeo, printMat);
+    m.rotation.x = -Math.PI / 2;
+    m.visible = false;
+    m.userData.age = 99;
+    scene.add(m);
+    return m;
+  });
+  let foot = 0;
+
+  // ===== فرشاة المؤشر
+  const pad = document.createElement("canvas");
+  const ink = pad.getContext("2d");
+  const brushTex = new THREE.CanvasTexture(pad);
+  brushTex.colorSpace = THREE.NoColorSpace;
+  brushTex.generateMipmaps = false;
+  brushTex.minFilter = THREE.LinearFilter;
+  let trail = [];
+  const pipe = pipeline(renderer, brushTex);
+  cleanup.push(
+    () => pipe.dispose(),
+    () => brushTex.dispose(),
+  );
+
+  // ===== الكاميرا تتبدّل بين الشاشة العريضة والطولية
+  let W = 1;
+  let H = 1;
+  let ratio = Math.min(window.devicePixelRatio || 1, phone ? 2 : 1.5);
+  let track;
+  let shift = 0;
+  const layout = () => {
+    const nar = 1 - smoothstep(W / H, 0.7, 1.25);
+    const m = (a, b) => lerp(a, b, nar);
+    shift = m(0, H < 660 ? 0.4 : 0.34);
+    world.name.scale.setScalar(m(1, 0.74));
+    world.name.position.y = m(0, 0.72);
+    world.post.position.x = m(1.05, 0.36);
+    world.post.scale.setScalar(m(1, 0.8));
+    for (const k of world.kites) {
+      const { x, y } = k.userData;
+      k.position.x = x * m(1, 0.52);
+      k.userData.home = y * m(1.05, 1.34);
+    }
+    // [المسافة، علي س، كاميرا س، ارتفاعها، بعدها، النظر س، النظر ص، بؤرة س ص ع، المدى، الزاوية]
+    track = curve(
+      stops.map(({ place, at, side }, i) => {
+        if (place === "home") return [at, m(0.12, 0.05), 0, 2.1, 6.3, 0, m(2.1, 2.3), 0, 2.9, -8.4, 3, m(45, 60)];
+        if (place === "skills") return [at, m(1.7, 0.5), 0, 1.75, m(6.6, 7), 0, m(3.3, 4.2), 0, 7, -at - 13, 13, m(56, 66)];
+        if (place === "contact") return [at, m(-0.75, -0.62), 0, 1.95, m(5.6, 6.2), 0, m(1.75, 1.9), m(0.4, 0.1), 2, -at - 0.6, 2.9, m(42, 55)];
+        const x = side * m(1.42, 0.42);
+        const g = world.exhibits[i];
+        g.position.x = x;
+        g.rotation.y = -side * m(0.2, 0.05);
+        return [at, -side * m(1.05, 0.72), -side * m(0.1, 0), 2.2, m(5.9, 6.4), 0, m(1.95, 2), x, 2.9, -at - 1, 2.5, m(42, 56)];
+      }),
+    );
+  };
+  const resize = () => {
+    W = canvas.clientWidth || 1;
+    H = canvas.clientHeight || 1;
+    cam.aspect = W / H;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(W, H, false);
+    pipe.resize(W, H, ratio);
+    pad.width = 256;
+    pad.height = Math.max(64, Math.round((256 * H) / W));
+    brushTex.dispose();
+    layout();
+  };
+  resize();
+  const ro = new ResizeObserver(() => (canvas.clientWidth !== W || canvas.clientHeight !== H) && resize());
+  ro.observe(canvas);
+  cleanup.push(() => ro.disconnect());
+
+  // ===== الحركة
+  const FIRST = stops[0].at;
+  const END = stops[LAST].at;
+  const st = {
+    s: stops[start].at,
+    v: 0,
+    goal: stops[start].at,
+    i: start,
+    input: 0,
+    dir: 1,
+    yaw: 0,
+    phase: 0,
+    bloom: 0,
+    intro: start || reduced ? INTRO : 0,
+    hold: true,
+    there: false,
+    page: 0,
+    time: 0,
+  };
+
+  const face = (i) => {
+    const { place, side } = stops[i];
+    if (place === "home") return -0.05;
+    if (place === "skills") return -0.45;
+    return place === "contact" ? 0.12 : side * 0.8;
+  };
+  st.yaw = face(start);
+
+  const head = (i) => {
+    st.i = i;
+    st.goal = stops[i].at;
+    st.input = 0;
+    onHeading(i);
+  };
+  const leave = () => {
+    if (!st.there) return;
+    st.there = false;
+    onArrive(-1);
+  };
+  const go = (i) => {
+    if (i < 0 || i > LAST || st.hold || st.page) return;
+    const far = Math.abs(stops[i].at - st.s);
+    if (far < 0.01) return head(i);
+    leave();
+    if (!reduced && far <= JUMP) return head(i);
+    // ورقة جديدة: تنغلق على الشاشة ثم تنشق على المكان الجديد
+    st.page = 1;
+    onPage(true);
+    setTimeout(() => {
+      if (dead) return;
+      const d = Math.sign(stops[i].at - st.s);
+      st.s = stops[i].at - (reduced ? 0 : d * 4);
+      st.v = reduced ? 0 : d * 2.2;
+      st.yaw = reduced ? face(i) : d > 0 ? Math.PI : 0;
+      st.bloom = 0;
+      feet.forEach((f) => (f.userData.age = 99));
+      head(i);
+      st.page = 0;
+      setTimeout(() => !dead && onPage(false), 60);
+    }, 560);
+  };
+  const walk = (m) => {
+    if (st.hold || st.page || !m) return;
+    if (reduced) {
+      if (performance.now() - st.input > 700) {
+        st.input = performance.now();
+        go(st.i + Math.sign(m));
+        st.input = performance.now();
+      }
+      return;
+    }
+    const goal = clamp(st.goal + m, Math.max(FIRST, st.s - LEAD), Math.min(END, st.s + LEAD));
+    if (Math.abs(goal - st.goal) < 1e-4) return;
+    st.goal = goal;
+    st.dir = Math.sign(m);
+    st.input = performance.now();
+    leave();
+  };
+  // لما تتوقف العجلة، يكمل علي إلى أقرب محطة في اتجاهه
+  const settle = () => {
+    const near =
+      st.dir > 0
+        ? stops.findIndex((x) => x.at >= st.goal - 0.9 && x.at > st.s + 0.05)
+        : stops.findLastIndex((x) => x.at <= st.goal + 0.9 && x.at < st.s - 0.05);
+    head(near < 0 ? (st.dir > 0 ? LAST : 0) : near);
+  };
+
+  // ===== المؤشر: يلوّن ما يمر عليه، ويضغط على اللوحات
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let pointer = null;
+  const meshes = world.hits.map((h) => h.mesh);
+  const pick = (x, y) => {
+    ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2);
+    ray.setFromCamera(ndc, cam);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit && hit.distance < 16 ? world.hits[meshes.indexOf(hit.object)] : null;
+  };
+  listen(window, "pointermove", (e) => {
+    pointer = e.pointerType === "mouse" ? [e.clientX, e.clientY] : null;
+    if (!reduced && !st.hold) trail.push([e.clientX / W, e.clientY / H, st.time]);
+  });
+  listen(window, "pointerdown", () => trail.push(null));
+  listen(canvas, "click", (e) => {
+    if (st.hold || st.page) return;
+    const hit = pick(e.clientX, e.clientY);
+    if (!hit) return;
+    if (hit.stop !== st.i || !st.there) return go(hit.stop);
+    if (hit.href) window.open(hit.href, hit.href.startsWith("http") ? "_blank" : "_self", "noopener");
+    else if (hit.open) onOpen(hit.stop);
+  });
+  const paintBrush = () => {
+    if (!trail.length) return;
+    trail = trail.filter((p, k) => (p ? st.time - p[2] < 2.4 : k && trail[k + 1]));
+    ink.fillStyle = "#000";
+    ink.fillRect(0, 0, pad.width, pad.height);
+    ink.lineCap = "round";
+    ink.lineWidth = Math.max(16, 256 * (62 / W));
+    for (let k = 1; k < trail.length; k++) {
+      const a = trail[k - 1];
+      const b = trail[k];
+      if (!a || !b) continue;
+      const g = Math.round(255 * (1 - smoothstep(st.time - b[2], 0.9, 2.4)));
+      ink.strokeStyle = `rgb(${g},${g},${g})`;
+      ink.beginPath();
+      ink.moveTo(a[0] * pad.width, a[1] * pad.height);
+      ink.lineTo(b[0] * pad.width, b[1] * pad.height);
+      ink.stroke();
+    }
+    brushTex.needsUpdate = true;
+  };
+
+  // ===== كل إطار
+  const move = (dt) => {
+    if (st.input && !reduced && performance.now() - st.input > 230) settle();
+    const d = st.goal - st.s;
+    const dist = Math.abs(d);
+    const pace = 2.35 + clamp((dist - 5.5) / 7, 0, 1) * 4.9;
+    const want = Math.sign(d) * Math.min(pace, Math.sqrt(7 * dist), dist * 9);
+    st.v += clamp(want - st.v, -10 * dt, 10 * dt);
+    if (dist < 0.02 && Math.abs(st.v) < 0.4) {
+      st.v = 0;
+      st.s = st.goal;
+    } else st.s += st.v * dt;
+    if (!st.input && !st.page && !st.there && Math.abs(st.goal - st.s) < 0.7 && st.intro >= INTRO) {
+      st.there = true;
+      onArrive(st.i);
+    }
+  };
+
+  const pose = (dt, k) => {
+    const v = Math.abs(st.v);
+    const mv = smoothstep(v, 0.12, 0.8);
+    const run = smoothstep(v, 2.7, 4.4);
+    const old = Math.floor(st.phase * 2);
+    st.phase += (v * dt) / lerp(1.42, 2.2 + v * 0.17, run);
+    const z = -st.s;
+    const dx = (track(st.s + 0.2 * Math.sign(st.v || 1))[1] - k[1]) / 0.2;
+    const aim = mv > 0.3 ? (st.v > 0 ? Math.PI - Math.atan(dx) : Math.atan(dx)) : face(st.i);
+    const turn = Math.atan2(Math.sin(aim - st.yaw), Math.cos(aim - st.yaw));
+    st.yaw += turn * (1 - Math.exp(-dt * 8));
+    hero.position.set(k[1], 0, z);
+    hero.rotation.y = st.yaw;
+    if (Math.floor(st.phase * 2) !== old) {
+      const f = feet[foot++ % feet.length];
+      f.position.set(k[1] + (foot % 2 ? 0.1 : -0.1), 0.012, z + Math.sign(st.v) * 0.3);
+      f.userData.age = 0;
+    }
+    const place = stops[st.i].place;
+    const wave = place === "home" || place === "contact" ? 1 : 0;
+    const w = { run: mv * run, walk: mv * (1 - run), wave: (1 - mv) * wave, idle: (1 - mv) * (1 - wave) };
+    for (const n in act) {
+      const len = act[n].getClip().duration;
+      act[n].weight = damp(act[n].weight, w[n] || 0, 12, dt);
+      act[n].time = n === "walk" || n === "run" ? (((st.phase % 1) + 1) % 1) * len : st.time % len;
+    }
+    mixer.update(0);
+  };
+
+  const shoot = (dt, k) => {
+    const [, , cx, cy, away, lx, ly, fx, fy, fz, r, fov] = k;
+    const v = Math.abs(st.v);
+    st.bloom = damp(st.bloom, st.there ? 1 : 0.5, st.there ? 2.4 : 4, dt);
+    const cz = -st.s + away + smoothstep(v, 2, 7) * 0.9;
+    cam.fov = fov + smoothstep(v, 3, 7) * 5;
+    let rad = r * lerp(0.35, 1, st.bloom);
+    shared.focus.value.set(fx, fy, fz);
+    const px = pointer && !reduced ? (pointer[0] / W - 0.5) * 0.22 : 0;
+    cam.position.set(cx + px, cy, cz);
+    const at = [lx + px * 0.3, ly, cz - 10];
+    let far = 1;
+    world.gate.visible = st.intro < INTRO;
+    if (world.gate.visible) {
+      const e = clamp(st.intro / INTRO, 0, 1);
+      const q = e * e * (3 - 2 * e);
+      const open = smoothstep(e, 0.24, 0.6);
+      const out = shift ? 17 : 14.2;
+      cam.position.z = lerp(out, cz, q);
+      cam.position.y = lerp(2.95, cy, q);
+      at[1] = lerp(3.05, ly, q);
+      at[2] = cam.position.z - 10;
+      world.leaves[0].rotation.y = open * 1.75;
+      world.leaves[1].rotation.y = -open * 1.75;
+      world.gate.visible = cam.position.z > 1.05;
+      const inside = smoothstep(e, 0.55, 0.85);
+      shared.focus.value.lerpVectors(new THREE.Vector3(0, 2.3, 1.2), new THREE.Vector3(fx, fy, fz), inside);
+      rad = inside > 0 ? lerp(1.6, rad, inside) : smoothstep(e, 0.02, 0.3) * 2.3 - 0.6;
+    }
+    const inner = Math.max(rad, 0.01);
+    shared.rad.value.set(inner, Math.max(inner + 0.01, rad + clamp(rad + 1, 0.3, 2.4)));
+    if (rad < 0) shared.focus.value.y = -99;
+    cam.up.set(0, 1, 0);
+    cam.lookAt(...at);
+    cam.updateProjectionMatrix();
+    cam.projectionMatrix.elements[9] -= shift * (world.gate.visible ? 0.5 : 1);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    if (stops[st.i].place === "skills" || stops[st.i].place === "contact") far = 1.7;
+    st.far = damp(st.far ?? far, far, 2, dt);
+    pipe.u.far.value.set(11 * st.far, 42 * st.far);
+  };
+
+  const live = (dt) => {
+    const t = st.time;
+    shared.t.value = t;
+    pipe.u.boil.value = reduced ? 0 : (Math.floor(t * 7) % 4) * 0.37;
+    world.sway.forEach((g, i) => (g.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.014 + (i % 2 ? 0.02 : -0.02)));
+    for (const k of world.kites) {
+      const p = k.userData.phase;
+      // ترتفع لما يمر علي من تحتها، فلا تتدلى ذيولها أمام اللوحة
+      const over = 1 - smoothstep(cam.position.z - k.position.z, 5, 11);
+      k.position.y = k.userData.home + Math.sin(t * 0.8 + p) * 0.24 + over * 7;
+      k.rotation.set(-0.12, Math.sin(p) * 0.2, Math.sin(t * 0.7 + p) * 0.12);
+    }
+    for (const g of world.exhibits) {
+      if (g) g.rotation.x = -1.65 * (1 - smoothstep(cam.position.z - g.position.z, 2.4, 4.6));
+    }
+    for (const b of world.birds) {
+      const u = b.userData;
+      b.position.set(((u.x + t * 0.9 + 20) % 40) - 20, u.y + Math.sin(t * 0.6 + u.phase) * 0.4, -st.s - u.z);
+      b.scale.y = 0.6 + Math.sin(t * 9 + u.phase) * 0.7;
+    }
+    for (const f of feet) {
+      const a = (f.userData.age += dt);
+      f.visible = a < 5;
+      const c = Math.min(1, a * 9) * (1 - smoothstep(a, 2.5, 5)) + 0.001;
+      f.scale.set(0.75 * c, 1.75 * c, 1);
+    }
+    world.name.visible = cam.position.z > -8.6;
+    if (pointer) canvas.style.cursor = !st.hold && pick(...pointer) ? "pointer" : "";
+  };
+
+  // لو الجهاز بطيء نقلل الدقة خطوة خطوة
+  let slow = 0;
+  let count = 0;
+  const watch = (ms) => {
+    if (ms > 200) return;
+    slow += ms;
+    if (++count < 45) return;
+    if (slow / count > 23 && ratio > 0.75 && !api.locked) {
+      ratio = Math.max(0.7, ratio * 0.8);
+      resize();
+    }
+    slow = count = 0;
+  };
+
+  let last = 0;
+  let paused = false;
+  const frame = (now) => {
+    const ms = now - last;
+    if (paused && ms < 400) return;
+    last = now;
+    const dt = Math.min(0.05, ms / 1000);
+    if (!st.hold && !paused) watch(ms);
+    step(reduced ? 0.05 : dt);
+  };
+  const step = (dt) => {
+    st.time = reduced ? 1.2 : st.time + dt;
+    if (!st.hold) {
+      if (st.intro < INTRO) st.intro += dt;
+      if (!st.page) move(dt);
+    }
+    const k = track(st.s);
+    pose(dt, k);
+    shoot(dt, k);
+    live(dt);
+    paintBrush();
+    pipe.render(scene, cam);
+  };
+
+  const api = {
+    go,
+    walk,
+    state: st,
+    step,
+    begin() {
+      st.hold = false;
+    },
+    pause(on) {
+      paused = on;
+    },
+    next: (d) => go(st.i + d),
+  };
+  if (dead) throw new Error("disposed");
+  step(0.016);
+  await new Promise((res) => setTimeout(res, 30));
+  renderer.setAnimationLoop(frame);
+  onProgress(100);
+  onReady();
+  return api;
+}

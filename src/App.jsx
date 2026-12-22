@@ -1,10 +1,5 @@
-import { MotionConfig } from "framer-motion";
-import Flight from "./flight/Flight";
+import Street from "./street/Street";
 
 export default function App() {
-  return (
-    <MotionConfig reducedMotion="user">
-      <Flight />
-    </MotionConfig>
-  );
+  return <Street />;
 }

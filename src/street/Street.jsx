@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import Card from "./Card";
+import { Arrow, Button, Rip } from "./paper";
+import { LAST, pathOf, stopOf, stops } from "./route";
+import { Details, MapSheet } from "./Sheets";
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export default function Street() {
+  const location = useLocation();
+  const [start] = useState(() => stopOf(location));
+  const [progress, setProgress] = useState(0);
+  const [shut, setShut] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [at, setAt] = useState(start); // المحطة التي يتجه لها علي
+  const [card, setCard] = useState(null);
+  const [sheet, setSheet] = useState(null);
+  const canvas = useRef(null);
+  const street = useRef(null);
+
+  const heading = useCallback((i) => {
+    setAt(i);
+    window.history.replaceState(window.history.state, "", pathOf(i));
+  }, []);
+  const show = useCallback((i) => setCard((c) => (i < 0 ? c && { ...c, out: true } : { i, out: false })), []);
+
+  // زر الرجوع في الجوال يغلق الورقة المفتوحة
+  const openSheet = useCallback((s) => {
+    window.history.pushState({ sheet: true }, "");
+    setSheet(s);
+  }, []);
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+    if (window.history.state?.sheet) window.history.back();
+  }, []);
+  useEffect(() => {
+    const back = () => setSheet(null);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    const fail = (e) => {
+      if (abort.signal.aborted) return;
+      if (e) console.warn("3D scene unavailable:", e);
+      setFailed(true);
+      setProgress(101);
+      setShut(false);
+      show(start);
+    };
+    import("./street")
+      .then(({ createStreet }) =>
+        createStreet(canvas.current, {
+          signal: abort.signal,
+          start,
+          reduced,
+          onProgress: (n) => !abort.signal.aborted && setProgress((o) => Math.max(o, n)),
+          onReady: () =>
+            setTimeout(() => {
+              if (abort.signal.aborted) return;
+              setShut(false);
+              street.current?.begin();
+              setTimeout(() => setProgress(101), 500);
+            }, 350),
+          onHeading: heading,
+          onArrive: show,
+          onPage: setShut,
+          onOpen: (i) => openSheet({ details: i }),
+          onFail: fail,
+        }),
+      )
+      .then((s) => {
+        street.current = s;
+        if (import.meta.env.DEV) window.__street = s;
+      })
+      .catch(fail);
+    return () => {
+      abort.abort();
+      street.current = null;
+    };
+  }, [start, heading, show, openSheet]);
+
+  useEffect(() => street.current?.pause(!!sheet), [sheet]);
+
+  const go = useCallback(
+    (i) => {
+      if (i < 0 || i > LAST) return;
+      if (!failed) return street.current?.go(i);
+      heading(i);
+      show(i);
+    },
+    [failed, heading, show],
+  );
+
+  const ready = progress > 100;
+  useEffect(() => {
+    if (!ready || sheet) return;
+    const abort = new AbortController();
+    const on = (type, fn) => window.addEventListener(type, fn, { passive: type !== "keydown", signal: abort.signal });
+    let turned = 0;
+    const walk = (m) => {
+      if (!failed) return street.current?.walk(m);
+      if (Date.now() - turned < 700 || Math.abs(m) < 0.1) return;
+      turned = Date.now();
+      go(at + Math.sign(m));
+    };
+    on("wheel", (e) => {
+      if (e.ctrlKey) return;
+      const d = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 32 : 1);
+      if (Math.abs(d) > 2) walk(Math.max(-160, Math.min(160, d)) * 0.009);
+    });
+    on("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key;
+      if ((k === " " || k === "Enter") && e.target.closest?.("a,button")) return;
+      if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(k)) go(at + 1);
+      else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(k)) go(at - 1);
+      else if (k === "Home") go(0);
+      else if (k === "End") go(LAST);
+      else return;
+      e.preventDefault();
+    });
+    let p = null;
+    on("touchstart", (e) => (p = [e.touches[0].clientX, e.touches[0].clientY]));
+    on("touchmove", (e) => {
+      if (!p) return;
+      const q = [e.touches[0].clientX, e.touches[0].clientY];
+      const dx = p[0] - q[0];
+      const dy = p[1] - q[1];
+      p = q;
+      walk((Math.abs(dy) > Math.abs(dx) ? dy : dx) * 0.024);
+    });
+    on("touchend", () => (p = null));
+    return () => abort.abort();
+  }, [ready, sheet, failed, at, go]);
+
+  return (
+    <main className="fixed inset-0 overflow-hidden bg-paper">
+      {failed ? (
+        <img src="/street/still.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+      )}
+      <div className="pointer-events-none absolute inset-0">{card && <Card key={`${card.i}`} {...card} go={go} open={(i) => openSheet({ details: i })} />}</div>
+      {ready && (
+        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 short:bottom-3 short:left-auto short:right-3 short:translate-x-0 short:flex-col">
+          <Button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous stop" seed={41} className="w-12 !px-0">
+            <Arrow turn={180} />
+          </Button>
+          <Button onClick={() => openSheet({ map: true })} seed={42}>
+            Map
+          </Button>
+          <Button onClick={() => go(at + 1)} disabled={at === LAST} aria-label="Next stop" seed={43} className="w-12 !px-0">
+            <Arrow />
+          </Button>
+        </div>
+      )}
+      {sheet?.map && <MapSheet place={stops[at].place} go={go} onClose={closeSheet} />}
+      {sheet?.details && <Details i={sheet.details} onClose={closeSheet} />}
+      <Rip open={!shut} progress={progress} />
+    </main>
+  );
+}

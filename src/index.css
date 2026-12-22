@@ -1,26 +1,53 @@
 @import "tailwindcss";
-@import "@fontsource-variable/host-grotesk";
+@import "@fontsource/patrick-hand/400.css";
+@import "@fontsource/londrina-solid/400.css";
+@import "@fontsource/londrina-solid/900.css";
 
 @theme {
-  --font-sans: "Host Grotesk Variable", system-ui, sans-serif;
-  --color-night: #07181b;
-  --color-sun: #ffd9a4;
+  --font-sans: "Patrick Hand", "Comic Sans MS", cursive;
+  --font-sign: "Londrina Solid", "Patrick Hand", cursive;
+  --color-paper: #f7f5ef;
+  --color-ink: #16181e;
+  --color-pen: #2f62d8;
+  --color-sun: #f3b61f;
 }
 
-/* العرضي: النص يساراً. الطولي: النص أسفل علي */
-@custom-variant wide (@media (min-aspect-ratio: 1/1));
+/* الطولي: البطاقة أسفل علي. القصير: جوال بالعرض */
 @custom-variant narrow (@media not all and (min-aspect-ratio: 1/1));
 @custom-variant short (@media (min-aspect-ratio: 1/1) and (max-height: 520px));
 
-/* شاشة واحدة بدون تمرير: العجلة تحرّك علي داخل المشهد */
+@custom-variant tiny (@media (max-aspect-ratio: 1/1) and (max-height: 660px));
+
+/* شاشة واحدة بدون تمرير: العجلة تحرّك علي داخل الحارة */
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: #23787a;
-  color: #fff;
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  font-size: 1.125rem;
   touch-action: none;
 }
-::selection { background: var(--color-sun); color: var(--color-night); }
-:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 3px; }
+::selection { background: var(--color-sun); color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-pen); outline-offset: 3px; }
 button { cursor: pointer; }
+
+@keyframes card-in { from { opacity: 0; transform: translateY(26px) rotate(-1.4deg); } }
+@keyframes card-out { to { opacity: 0; transform: translateY(18px) rotate(1deg); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(40px) rotate(1.2deg); } }
+.card-in { animation: card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.card-out { animation: card-out 0.22s ease-in both; }
+
+dialog::backdrop { background: rgb(22 24 30 / 0.38); }
+dialog[open] { animation: sheet-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* الورقة المشقوقة */
+.half { transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1); will-change: transform; }
+.shut .half { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.open .half:first-child { transform: translateX(-64vw) rotate(-7deg); }
+.open .half:nth-child(2) { transform: translateX(64vw) rotate(7deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in, .card-out, dialog[open] { animation-duration: 0.01s; }
+  .half { transition: opacity 0.3s; }
+  .open .half:first-child, .open .half:nth-child(2) { transform: none; opacity: 0; }
+}
