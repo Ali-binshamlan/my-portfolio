@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { createCat } from "./cat";
 import { setQuality } from "./draw";
 import { KIND, mat, pipeline, shared } from "./gfx";
 import { lang, LAST, stops } from "./route";
@@ -37,7 +38,7 @@ function curve(keys) {
   };
 }
 
-export async function createStreet(canvas, { signal, start, reduced, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onFail }) {
+export async function createStreet(canvas, { signal, start, reduced, night, onProgress, onReady, onHeading, onArrive, onPage, onOpen, onStep, onCat, onFail }) {
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -99,6 +100,12 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     act[clip.name].play();
     act[clip.name].weight = 0;
   }
+  const heroBox = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.9, 0.5));
+  heroBox.position.y = 0.95;
+  heroBox.visible = false;
+  hero.add(heroBox);
+  const cat = createCat(scene);
+  world.hits.push({ mesh: heroBox, hero: true }, { mesh: cat.proxy, cat: true });
   // آثار الأقدام
   const printGeo = new THREE.CircleGeometry(0.075, 14);
   const printMat = mat({ color: "#2f62d8", paint: 1, flat: 1 });
@@ -199,6 +206,9 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     there: false,
     page: 0,
     time: 0,
+    night: night ? 1 : 0,
+    dusk: night ? 1 : 0,
+    trick: null,
   };
 
   const face = (i) => {
@@ -272,6 +282,7 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let pointer = null;
+  let jumps = false;
   const meshes = world.hits.map((h) => h.mesh);
   const pick = (x, y) => {
     ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2);
@@ -288,6 +299,16 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     if (st.hold || st.page) return;
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
+    if (hit.cat) {
+      cat.pet();
+      return onCat();
+    }
+    if (hit.hero) {
+      if (reduced || !st.there || st.trick) return;
+      jumps = !jumps || stops[st.i].place === "home" || stops[st.i].place === "contact";
+      st.trick = { name: jumps ? "jump" : "wave", t: 0, landed: false };
+      return;
+    }
     if (hit.stop !== st.i || !st.there) return go(hit.stop);
     if (hit.href) window.open(hit.href, hit.href.startsWith("http") ? "_blank" : "_self", "noopener");
     else if (hit.open) onOpen(hit.stop);
@@ -353,12 +374,27 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     const place = stops[st.i].place;
     const wave = place === "home" || place === "contact" ? 1 : 0;
     const w = { run: mv * run, walk: mv * (1 - run), wave: (1 - mv) * wave, idle: (1 - mv) * (1 - wave) };
+    const trick = st.trick;
+    if (trick) {
+      trick.t += dt;
+      const long = trick.name === "jump" ? act.jump.getClip().duration : 2.2;
+      if (trick.name === "jump" && !trick.landed && trick.t > long * 0.75) {
+        trick.landed = true;
+        onStep(true);
+      }
+      if (trick.t >= long || mv > 0.2) st.trick = null;
+    }
     for (const n in act) {
       const len = act[n].getClip().duration;
-      act[n].weight = damp(act[n].weight, w[n] || 0, 12, dt);
-      act[n].time = n === "walk" || n === "run" ? (((st.phase % 1) + 1) % 1) * len : st.time % len;
+      const on = st.trick ? n === st.trick.name : w[n];
+      act[n].weight = damp(act[n].weight, on ? (st.trick ? 1 : w[n]) : 0, 12, dt);
+      if (n === "jump") act[n].time = Math.min(st.trick?.t ?? len, len - 0.001);
+      else act[n].time = n === "walk" || n === "run" ? (((st.phase % 1) + 1) % 1) * len : st.time % len;
     }
     mixer.update(0);
+    // القطة بجانب علي من جهة الوسط، وخلفه لما يمشي
+    const { side } = stops[st.i];
+    cat.update(dt, st.time, k[1] + (side || 1) * (W < H ? 0.5 : 0.72), z + 0.35 + mv * 0.25);
   };
 
   const shoot = (dt, k) => {
@@ -406,6 +442,12 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
   const live = (dt) => {
     const t = st.time;
     shared.t.value = t;
+    st.dusk = reduced ? st.night : st.dusk + clamp(st.night - st.dusk, -dt / 1.4, dt / 1.4);
+    shared.night.value = st.dusk;
+    world.moon.visible = st.dusk > 0.3;
+    const open = smoothstep(-cam.position.z, stops[LAST - 2].at + 1, stops[LAST - 1].at - 6);
+    world.moon.position.set(lerp(1.5, -15, open), cam.position.y + lerp(22, 25, open), cam.position.z - 60);
+    world.moon.scale.setScalar(lerp(1.7, 3, open));
     pipe.u.boil.value = reduced ? 0 : (Math.floor(t * 7) % 4) * 0.37;
     world.sway.forEach((g, i) => (g.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.014 + (i % 2 ? 0.02 : -0.02)));
     for (const k of world.kites) {
@@ -420,6 +462,7 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     }
     for (const b of world.birds) {
       const u = b.userData;
+      b.visible = st.dusk < 0.5;
       b.position.set(((u.x + t * 0.9 + 20) % 40) - 20, u.y + Math.sin(t * 0.6 + u.phase) * 0.4, -st.s - u.z);
       b.scale.y = 0.6 + Math.sin(t * 9 + u.phase) * 0.7;
     }
@@ -486,6 +529,9 @@ export async function createStreet(canvas, { signal, start, reduced, onProgress,
     },
     pause(on) {
       paused = on;
+    },
+    setNight(on) {
+      st.night = on ? 1 : 0;
     },
     next: (d) => go(st.i + d),
   };

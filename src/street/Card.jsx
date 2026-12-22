@@ -1,6 +1,6 @@
 import { CV_URL, HREFS, T, works } from "./content";
 import { firstOf, stops } from "./route";
-import { Button, Outline } from "./paper";
+import { Button, Chevron, Outline } from "./paper";
 
 function contentOf(i, { go, open }) {
   const { place, n } = stops[i];
@@ -81,22 +81,37 @@ function contentOf(i, { go, open }) {
 }
 
 // بطاقة ورق صغيرة تظهر لما يوقف علي، في جهة اللوحة المعلقة
-export default function Card({ i, out, go, open }) {
+export default function Card({ i, out, go, open, fold, setFold }) {
   const { tag: H = "h2", title, sub, body, hint, actions } = contentOf(i, { go, open });
   const right = stops[i].side === 1;
+  // في الجوال تنطوي البطاقة حتى يظهر علي كاملاً
+  const more = fold ? "narrow:!hidden" : "";
+  const hasMore = body || actions;
   return (
     <section
       className={`${out ? "card-out" : "card-in"} pointer-events-auto absolute bottom-[4.75rem] w-[min(27rem,40vw)] px-6 py-5 short:bottom-3 short:w-[min(24rem,44vw)] short:px-4 short:py-3 narrow:inset-x-3 narrow:bottom-[4.5rem] narrow:w-auto narrow:px-5 narrow:py-4 tiny:py-3 ${right ? "right-[4vw] short:right-[8.500rem]" : "left-[4vw] short:left-3"}`}
     >
       <Outline seed={20 + i} />
       <div className="relative">
-        <H className="font-sign text-[2.1rem] leading-none text-balance rtl:leading-tight short:text-2xl narrow:text-3xl tiny:text-2xl">{title}</H>
+        {hasMore && (
+          <button
+            onClick={() => setFold(!fold)}
+            aria-label={T.fold}
+            aria-expanded={!fold}
+            className="absolute -end-3 -top-2 hidden size-11 place-items-center narrow:grid"
+          >
+            <Chevron up={fold} />
+          </button>
+        )}
+        <H className="narrow:pe-9 font-sign text-[2.1rem] leading-none text-balance rtl:leading-tight short:text-2xl narrow:text-3xl tiny:text-2xl">{title}</H>
         {sub && <p className="mt-1.5 text-xl leading-tight text-pen short:text-lg">{sub}</p>}
         {body && (
-          <p className="mt-2 leading-snug text-pretty short:line-clamp-2 short:text-base narrow:line-clamp-4 tiny:line-clamp-2 tiny:text-base">{body}</p>
+          <p className={`${more} mt-2 leading-snug text-pretty short:line-clamp-2 short:text-base narrow:line-clamp-4 tiny:line-clamp-2 tiny:text-base`}>
+            {body}
+          </p>
         )}
-        {hint && <p className="mt-2 leading-snug short:hidden tiny:mt-1 tiny:text-base">{hint}</p>}
-        {actions && <div className="mt-3.5 flex flex-wrap items-center gap-2.5 short:mt-2 tiny:mt-2.5">{actions}</div>}
+        {hint && <p className={`${more} mt-2 leading-snug short:hidden tiny:mt-1 tiny:text-base`}>{hint}</p>}
+        {actions && <div className={`${more} mt-3.5 flex flex-wrap items-center gap-2.5 short:mt-2 tiny:mt-2.5`}>{actions}</div>}
       </div>
     </section>
   );

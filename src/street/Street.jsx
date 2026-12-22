@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Card from "./Card";
+import { visit } from "../analytics";
 import { T } from "./content";
-import { Arrow, Button, Rip, Speaker } from "./paper";
+import { Arrow, Button, Rip, Sky, Speaker } from "./paper";
 import { lang, LAST, pathOf, stopOf, stops } from "./route";
 import { Details, MapSheet } from "./Sheets";
 import { createSound } from "./sound";
 
+// الحارة تتبع وقت الرياض
+const hour = (new Date().getUTCHours() + 3) % 24;
+const dark = hour >= 18 || hour < 6;
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function Street() {
@@ -22,16 +26,22 @@ export default function Street() {
   const street = useRef(null);
   const [noisy, setNoisy] = useState(false);
   const sound = useRef(null);
+  const [night, setNight] = useState(dark);
+  const [fold, setFold] = useState(false);
 
   const heading = useCallback((i) => {
     setAt(i);
     window.history.replaceState(window.history.state, "", pathOf(i));
   }, []);
-  const show = useCallback((i) => setCard((c) => (i < 0 ? c && { ...c, out: true } : { i, out: false })), []);
+  const show = useCallback((i) => {
+    setCard((c) => (i < 0 ? c && { ...c, out: true } : { i, out: false }));
+    if (i >= 0) visit(pathOf(i));
+  }, []);
 
   // زر الرجوع في الجوال يغلق الورقة المفتوحة
   const openSheet = useCallback((s) => {
     window.history.pushState({ sheet: true }, "");
+    if (s.details) visit(`${pathOf(s.details)}/details`);
     setSheet(s);
   }, []);
   const closeSheet = useCallback(() => {
@@ -60,6 +70,7 @@ export default function Street() {
           signal: abort.signal,
           start,
           reduced,
+          night: dark,
           onProgress: (n) => !abort.signal.aborted && setProgress((o) => Math.max(o, n)),
           onReady: () =>
             setTimeout(() => {
@@ -74,6 +85,7 @@ export default function Street() {
             setShut(closing);
             sound.current?.rip();
           },
+          onCat: () => sound.current?.meow(),
           onStep: (run) => sound.current?.step(run),
           onOpen: (i) => openSheet({ details: i }),
           onFail: fail,
@@ -91,6 +103,7 @@ export default function Street() {
   }, [start, heading, show, openSheet]);
 
   useEffect(() => street.current?.pause(!!sheet), [sheet]);
+  useEffect(() => street.current?.setNight(night), [night]);
   useEffect(() => () => sound.current?.close(), []);
   // الصوت مقفل حتى يشغله الزائر
   const toggleSound = () => {
@@ -158,7 +171,9 @@ export default function Street() {
       ) : (
         <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
       )}
-      <div className="pointer-events-none absolute inset-0">{card && <Card key={`${card.i}`} {...card} go={go} open={(i) => openSheet({ details: i })} />}</div>
+      <div className="pointer-events-none absolute inset-0">
+        {card && <Card key={`${card.i}`} {...card} fold={fold} setFold={setFold} go={go} open={(i) => openSheet({ details: i })} />}
+      </div>
       {ready && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2 short:bottom-3 short:left-auto short:right-3 short:translate-x-0 short:flex-col">
           <Button onClick={() => go(at - 1)} disabled={at === 0} aria-label={T.prev} seed={41} className="w-12 !px-0">
@@ -180,6 +195,11 @@ export default function Street() {
           <Button onClick={toggleSound} aria-label={T.sound} aria-pressed={noisy} seed={45} className="w-12 !px-0">
             <Speaker on={noisy} />
           </Button>
+          {!failed && (
+            <Button onClick={() => setNight(!night)} aria-label={T.night} aria-pressed={night} seed={46} className="w-12 !px-0">
+              <Sky night={night} />
+            </Button>
+          )}
         </div>
       )}
       {sheet?.map && <MapSheet place={stops[at].place} go={go} onClose={closeSheet} />}

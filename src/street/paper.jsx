@@ -66,6 +66,34 @@ export const Arrow = ({ turn = 0 }) => (
   </svg>
 );
 
+export const Sky = ({ night }) => (
+  <svg aria-hidden viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path
+      d={
+        night
+          ? "M16.8 12C16.700 14.800 14.700 16.800 12 16.700C9.200 16.800 7.200 14.700 7.300 12C7.200 9.200 9.300 7.200 12 7.300C14.800 7.200 16.900 9.300 16.800 12ZM12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.300 6.400M17.700 17.600L19 19M19 5L17.600 6.400M6.300 17.700L5 19"
+          : "M19.800 14.600C18.500 18.300 15 20.700 11.200 20.300C6.800 19.900 3.600 16.200 3.800 11.800C4 8 6.600 4.800 10.200 3.900C8.600 8.900 12.600 15.300 19.800 14.600Z"
+      }
+    />
+  </svg>
+);
+export const Chevron = ({ up }) => (
+  <svg
+    aria-hidden
+    viewBox="0 0 24 24"
+    width="24"
+    height="24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={up ? "rotate-180" : ""}
+  >
+    <path d="M5 9C7.500 11 9.800 13.200 12.100 15.800C14 13.300 16.300 11.100 19 9.200" />
+  </svg>
+);
+
 export const Speaker = ({ on }) => (
   <svg aria-hidden viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M3.4 9.300L7.300 9.100L12.200 4.700L12 19.400L7.100 15.100L3.200 14.800Z" />

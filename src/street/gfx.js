@@ -25,7 +25,19 @@ precision highp float;
 layout(location=0) out vec4 oC; layout(location=1) out vec4 oN; layout(location=2) out vec4 oI;
 in vec2 vU; in vec3 vN; in vec3 vW; in float vD;
 uniform sampler2D ink, map; uniform vec3 col, focus, L; uniform vec2 rad;
-uniform float useInk, useMap, paint, id, kind, cut, flat_, dark;
+uniform float useInk, useMap, paint, id, kind, cut, flat_, dark, glow, night, lamps, t;
+// ضوء أقرب فانوسين في الحارة
+float lamp(vec3 n) {
+  float q = (-vW.z - 8.) / 7.4, l = 0.;
+  for (int i = 0; i < 2; i++) {
+    float k = floor(q) + float(i);
+    if (k < 0. || k > lamps) continue;
+    vec3 d = vec3((mod(k, 2.) * 2. - 1.) * 2.4, 3.6, -8. - k * 7.4) - vW;
+    float f = 1. + .05 * sin(t * 5. + k * 2.) * sin(t * 3.1 + k);
+    l += f * mix(.45 + .55 * max(dot(n, normalize(d)), 0.), 1., flat_ * .6) / (1. + dot(d, d) * .085);
+  }
+  return l;
+}
 void main() {
   vec4 m = useMap > .5 ? texture(map, vU) : vec4(1.);
   if (cut > .5 && m.a < .5) discard;
@@ -55,10 +67,18 @@ void main() {
       n = vec3(0., 0., 1.);
     }
   }
-  float s = mix(dot(n, L) * .5 + .5, 1., flat_);
+  float s = mix(dot(n, L) * .5 + .5, 1., flat_), light = s;
+  if (night > 0.) {
+    // الشبابيك المضاءة محفوظة في شفافية رسمة البيت
+    float on = max(glow, useMap * step(cut, .5) * step(kind, .5) * smoothstep(.85, .6, m.a)) * night;
+    c = mix(c, vec3(1., .82, .4), on * .85);
+    pa = max(pa, on);
+    light = mix(s, max(smoothstep(.42, .72, lamp(n)), on), night);
+    s = mix(s, 1., on);
+  }
   oC = vec4(c * mix(.62, 1.06, s), kind > .5 && kind < 1.5 ? 2. + pa : pa);
   oN = vec4(n * .5 + .5, vD);
-  oI = vec4(max(k, dark), s, id, kind > 2.5 ? .75 : 1.);
+  oI = vec4(max(k, dark), light, id, kind > 2.5 ? .75 : 1.);
 }`;
 
 const NOISE = /* glsl */ `
@@ -87,7 +107,7 @@ void main() {
 const COMP = /* glsl */ `
 precision highp float;
 out vec4 frag; in vec2 v;
-uniform sampler2D c, n, k, a, b, brush; uniform vec2 px, res, far; uniform float boil; ${NOISE}
+uniform sampler2D c, n, k, a, b, brush; uniform vec2 px, res, far; uniform float boil, night; ${NOISE}
 float D(vec2 u) { return texture(k, u).a < .5 ? 400. : texture(n, u).a; }
 float edge(vec2 u, float w) {
   vec2 o = px * w, q = vec2(-o.x, o.y);
@@ -119,11 +139,25 @@ void main() {
   pa = smoothstep(b0.x - .02, b0.x + .16, min(pa, 1.) * 1.5) * step(.5, texture(k, u2).a);
   float solid = ph * smoothstep(.4, .8, C.a - 2.);
   float pencil = mix(b0.y, 1., .18 + .82 * solid);
-  float hs = smoothstep(.5, .18, texture(k, u2).g) * K.a;
+  float lit = texture(k, u2).g, hs = smoothstep(.5, .18, lit) * K.a;
   float hatch = hs * smoothstep(.35, 0., b0.z) * .34 * (1. - fog) * grain * (1. - ph);
   vec3 paper = vec3(b0.w, b0.w - .004, b0.w - .019);
   vec3 col = mix(paper, mix(paper, C.rgb, mix(.94, 1., solid) * pencil), pa * (1. - fog * .55));
   col = mix(col, vec3(.085, .09, .115), clamp(max(inkv, hatch), 0., 1.) * .93);
+  // الليل: طباشير فاتح على ورق أزرق، والضوء يلوّن ما يصله
+  float nm = smoothstep(0., .3, night * 1.7 - b0.x);
+  if (nm > 0.) {
+    float lm = max(smoothstep(b0.x - .06, b0.x + .2, lit * 1.5) * step(.5, texture(k, u2).a), pa) * (1. - fog * .5);
+    vec3 np = mix(vec3(.17, .2, .37), vec3(.09, .11, .25), smoothstep(.1, .95, v.y)) * (b0.w / .96);
+    vec3 lp = paper * vec3(1., .88, .66);
+    vec3 nc = mix(mix(np, lp, lm), mix(lp, C.rgb * mix(vec3(1.05, .96, .82), vec3(1.), solid), pencil), pa * (1. - fog * .4));
+    vec2 q = P / 34., i = floor(q);
+    float s1 = h(i + 3.), tw = .65 + .35 * sin(boil * 9. + s1 * 40.);
+    float star = step(.7, s1) * smoothstep(1.9, .5, 34. * length(fract(q) - .2 - .6 * vec2(h(i), h(i + 9.)))) * tw;
+    nc += vec3(.95, .9, .7) * star * (1. - step(.5, texture(k, v).a)) * (1. - e);
+    nc = mix(nc, mix(vec3(.66, .73, .95), vec3(.085, .09, .115), lm), clamp(inkv, 0., 1.) * mix(.72, .93, lm));
+    col = mix(col, nc, nm);
+  }
   col *= 1. - .08 * smoothstep(.45, .85, length((v - .5) * vec2(1., .9)));
   frag = vec4(col, 1.);
 }`;
@@ -133,6 +167,8 @@ export const shared = {
   rad: { value: new THREE.Vector2(1, 3) },
   L: { value: new THREE.Vector3(0.45, 0.75, 0.5).normalize() },
   t: { value: 0 },
+  night: { value: 0 },
+  lamps: { value: 0 },
 };
 
 const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
@@ -164,6 +200,7 @@ export function mat(o = {}) {
       cut: u(o.cut || 0),
       flat_: u(o.flat ? 1 : 0),
       dark: u(o.dark || 0),
+      glow: u(o.glow || 0),
     },
   });
 }
@@ -188,6 +225,7 @@ export function pipeline(renderer, brush) {
     px: { value: new THREE.Vector2() },
     far: { value: new THREE.Vector2(11, 42) },
     boil: { value: 0 },
+    night: shared.night,
     res,
   };
   const pass = (fragmentShader, uniforms) =>

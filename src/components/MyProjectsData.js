@@ -2,6 +2,7 @@
 export const projects = [
   {
     "id": "drobi",
+    "goal": "A delivery app that reaches as many people in the community as possible.",
     "title": "Drobi",
     "category": "Ride-Hailing & Delivery",
     "demo": "https://www.drobi.sa/",
@@ -76,6 +77,7 @@ export const projects = [
   },
   {
     "id": "yusr",
+    "goal": "An app for renting products out.",
     "title": "Yusr",
     "category": "Rental Platform",
     "demo": "https://yusr-rent.vercel.app/",
@@ -158,7 +160,7 @@ export const projects = [
     "id": "elite-bank",
     "title": "Elite-Bank",
     "category": "Digital Banking UI",
-    "demo": "https://elite-bank-five.vercel.app/ar",
+    "demo": "https://elite-bank-five.vercel.app/",
     "image": "/Logo_EB.png",
     "screenshots": [
       "/screenshots/elite-bank-1.png",
@@ -193,6 +195,7 @@ export const projects = [
   },
   {
     "id": "ai-radiologist",
+    "goal": "Save people time by giving them a first analysis of their X-ray.",
     "title": "AI-Radiologist",
     "category": "AI Medical Imaging",
     "demo": "https://ai-radiologist.vercel.app/",
@@ -237,6 +240,7 @@ export const projects = [
   },
   {
     "id": "ai-radiologist-admin",
+    "files": "https://drive.google.com/drive/folders/18u6i-OpWDY6iGxmnaSj6O53BT40VfikH?usp=sharing",
     "title": "AI-Radiologist Admin Dashboard",
     "category": "Admin Dashboard",
     "ved": "https://drive.google.com/drive/folders/18u6i-OpWDY6iGxmnaSj6O53BT40VfikH?usp=sharing",

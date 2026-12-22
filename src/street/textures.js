@@ -97,6 +97,13 @@ export function facade(seed, o = {}) {
         for (let k = 0; k < n; k++) {
           const x = g * (k + 0.5) - w / 2 + (r() - 0.5) * 14;
           windowA(D, x, y, w, h, [WOOD, TEAL, WOOD, "#9c6236"][(ri + seed) % 4]);
+          // بعض الشبابيك تضيء في الليل: نحفظها في شفافية الرسمة
+          if (D.r() < 0.42) {
+            D.p.globalCompositeOperation = "destination-out";
+            D.p.fillStyle = "rgba(0,0,0,.5)";
+            D.p.fillRect(x + 6, y + 6, w - 12, h - 12);
+            D.p.globalCompositeOperation = "source-over";
+          }
         }
         if (ri) {
           D.path(

@@ -53,10 +53,21 @@ export function Details({ i, onClose }) {
         <div>
           <h2 className="pe-24 font-sign text-4xl leading-none text-balance rtl:leading-tight md:pe-0 md:text-5xl">{p.title}</h2>
           {!p.title.includes(p.category) && <p className="mt-2 text-2xl text-pen">{p.category}</p>}
+          {p.goal && (
+            <p className="mt-4 border-s-4 border-sun ps-3 text-xl leading-snug text-pretty">
+              <strong className="block font-sign text-2xl font-normal">{T.goal}</strong>
+              {p.goal}
+            </p>
+          )}
           <p className="mt-4 text-xl leading-snug text-pretty">{p.description}</p>
           {p.demo && (
             <Button main href={p.demo} className="mt-5">
               {T.live}
+            </Button>
+          )}
+          {p.files && (
+            <Button main href={p.files} className="mt-5">
+              {T.files}
             </Button>
           )}
           <h3 className="mt-7 font-sign text-2xl">{T.builtWith}</h3>

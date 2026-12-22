@@ -1,7 +1,7 @@
 // بناء الحارة: بيوت طينية، رايات الخبرات، لقطات المشاريع، ساحة المهارات، ولوحة التواصل
 import * as THREE from "three";
 import { rng } from "./rng";
-import { KIND, mat, sm } from "./gfx";
+import { KIND, mat, shared, sm } from "./gfx";
 import { HREFS, T as text, works } from "./content";
 import { firstOf, LAST, stops } from "./route";
 import * as T from "./textures";
@@ -16,16 +16,16 @@ const TOOLS = [
   ["Next.js", -2.6, 5.4, 9],
   ["React", 2.5, 6.4, 10],
   ["TypeScript", 5.6, 4.6, 13],
-  ["JavaScript", -6.2, 7.6, 14],
+  ["Node.js", -6.2, 7.6, 14],
   ["Tailwind", 0, 9.2, 15],
   ["REST APIs", -9.4, 4.8, 17],
   ["Redux", 9.6, 8.4, 18],
   ["Git", 4.8, 11.2, 20],
-  ["HTML5", -4.6, 11.8, 20],
+  ["JavaScript", -4.6, 11.8, 20],
   ["CSS3", -11.6, 10.2, 22],
   ["CI/CD", 12.6, 4.8, 21],
-  ["Axios", 0.4, 13.8, 23],
-  ["Bootstrap", 9.4, 13.2, 24],
+  ["HTML5", 0.4, 13.8, 23],
+  ["Express", 9.4, 13.2, 24],
 ];
 const TOOL_COLORS = ["#e4572e", "#2f62d8", "#f3b61f", "#2f9aa0", "#8c5bd6"];
 
@@ -145,7 +145,7 @@ export async function buildWorld(scene, tick) {
   // ===== لوحة معلقة عند بداية كل قسم
   const hang = async (label, z, y, seed) => {
     const g = group([0, y, -z]);
-    add(box(2.5, 0.78, 0.07), sm(await draw(() => T.signTex(label, seed))), [0, 0, 0], [0, 0, 0], g);
+    add(box(2.5, 0.78, 0.07), sm(await draw(() => T.signTex(label, seed)), { glow: 0.85 }), [0, 0, 0], [0, 0, 0], g);
     for (const x of [-1, 1]) add(box(0.03, 0.8, 0.03), iron, [x, 0.75, 0], [0, 0, 0], g);
     rope(V3(-3.1, y + 1.25, -z), V3(3.1, y + 1.25, -z), 0.1, 0);
     return g;
@@ -308,10 +308,11 @@ export async function buildWorld(scene, tick) {
   pot(2.4, 7.4, 1.3);
   for (let i = 1; i < firstOf("skills"); i++) pot((stops[i].side < 0 ? 1 : -1) * 2.42, at(i) + 3.4, 1.35 + (i % 3) * 0.12);
 
-  const lampMat = mat({ color: "#f7c948" });
+  const lampMat = mat({ color: "#f7c948", glow: 1 });
   const lampGeo = new THREE.CylinderGeometry(0.13, 0.17, 0.36, 6);
   const hatGeo = new THREE.ConeGeometry(0.2, 0.17, 6);
   for (let k = 0; 8 + k * 7.4 < alleyEnd; k++) {
+    shared.lamps.value = k;
     const s = k % 2 ? 1 : -1;
     const g = group([s * 2.75, 3.7, -8 - k * 7.4]);
     add(box(0.62, 0.05, 0.05), iron, [-s * 0.05, 0.38, 0], [0, 0, 0], g);
@@ -334,6 +335,12 @@ export async function buildWorld(scene, tick) {
   add(plane(6.2, 2.58), sm(await draw(() => T.nameTex(text.big)), { flat: 1, cut: 2 }), [0, 4.3, 0], [0, 0, 0], name);
   add(plane(3.9, 0.57), sm(await draw(() => T.subTex(text.role)), { cut: 1, flat: 1 }), [0, 2.87, 0.2], [0, 0, 0], name);
   parts.name = name;
+
+  // ===== هلال الليل
+  const crescent = new THREE.Shape();
+  crescent.absarc(0, 0, 1, Math.PI * 0.32, Math.PI * 1.68, false);
+  crescent.absarc(0.62, 0, 0.93, Math.PI * 1.4, Math.PI * 0.6, true);
+  parts.moon = add(new THREE.ShapeGeometry(crescent, 32), mat({ color: "#ffe9a8", glow: 1, flat: 1 }), [0, 0, 0], [0, 0, -0.5]);
 
   // ===== طيور
   const wing = new THREE.BufferGeometry().setFromPoints([

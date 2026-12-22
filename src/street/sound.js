@@ -75,6 +75,33 @@ export function createSound() {
       burst(t, { from: 210 * soft, q: 1.4, gain: run ? 3 : 2.1, length: 0.09 });
       burst(t + 0.012, { from: 1900 * soft, q: 0.8, gain: run ? 0.4 : 0.26, length: 0.05 });
     },
+    meow() {
+      if (!on || ctx.state !== "running") return;
+      const t = ctx.currentTime;
+      const k = 0.92 + Math.random() * 0.2;
+      const o = ctx.createOscillator();
+      const f = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = "sawtooth";
+      f.type = "bandpass";
+      f.Q.value = 3.5;
+      for (const [at, pitch, mouth] of [
+        [0, 480, 900],
+        [0.14, 720, 2100],
+        [0.34, 660, 1700],
+        [0.6, 420, 800],
+      ]) {
+        o.frequency.linearRampToValueAtTime(pitch * k, t + at + 0.001);
+        f.frequency.linearRampToValueAtTime(mouth * k, t + at + 0.001);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.4, t + 0.1);
+      g.gain.setValueAtTime(0.4, t + 0.32);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+      o.connect(f).connect(g).connect(out);
+      o.start(t);
+      o.stop(t + 0.65);
+    },
     rip() {
       if (!on || ctx.state !== "running") return;
       const t = ctx.currentTime;
