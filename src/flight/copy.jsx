@@ -11,6 +11,8 @@ const LINKS = [
 ];
 
 const Hi = ({ children }) => <span className="text-white">{children}</span>;
+// كلمات مثل E-Commerce لا تنقسم على سطرين
+const whole = (t) => t.split(" ").map((w, i) => (w.includes("-") ? <span key={i} className="whitespace-nowrap">{i ? " " : ""}{w} </span> : `${i ? " " : ""}${w}`));
 const ext = { target: "_blank", rel: "noopener noreferrer" };
 export const button = "pointer-events-auto inline-flex items-center gap-2 bg-white px-5 py-3 short:py-2 text-base font-medium text-night transition-colors hover:bg-sun wide:lg:px-6 wide:lg:text-lg";
 
@@ -48,7 +50,8 @@ export function copyFor(i, go) {
   if (s.world === "work") {
     const p = projects[s.n];
     return {
-      lines: [<Hi key="a">{p.title}</Hi>, ...(p.title.includes(p.category) ? [] : [p.category])],
+      tight: true,
+      lines: [<Hi key="a">{p.title}</Hi>, ...(p.title.includes(p.category) ? [] : [whole(p.category)])],
       body: p.description,
       actions: (
         <>

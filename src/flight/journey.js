@@ -77,8 +77,8 @@ export function advance(dt) {
   fly.push *= Math.exp(-dt * 3);
   const target = clamp(fly.goal + fly.push * 0.7, -0.05, LAST + 0.05);
   const crossing = worldAt(fly.p) !== worldAt(fly.goal) || Math.abs(fly.p - Math.round(fly.p)) > 0.35;
-  const max = crossing ? 0.6 : 0.85;
-  fly.v += ((target - fly.p) * 13 - fly.v * 7.2) * dt;
+  const max = crossing ? 0.44 : 0.52;
+  fly.v += ((target - fly.p) * 7 - fly.v * 5.2) * dt;
   fly.v = clamp(fly.v, -max, max);
   fly.p += fly.v * dt;
 }

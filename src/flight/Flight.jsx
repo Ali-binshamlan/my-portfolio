@@ -28,7 +28,7 @@ function Loader({ progress }) {
 }
 
 function Copy({ i, go, cross }) {
-  const { tag, big, lines, body, actions } = copyFor(i, go);
+  const { tag, big, tight, lines, body, actions } = copyFor(i, go);
   const H = tag ?? "h2";
   const wait = reduced ? 0.25 : cross ? 1.15 : 0.55;
   const small = (k) => ({
@@ -36,7 +36,7 @@ function Copy({ i, go, cross }) {
     animate: { opacity: 1, y: 0, transition: { duration: 0.8, delay: wait + 0.22 + k * 0.1, ease: EASE } },
   });
   return (
-    <motion.section exit={{ opacity: 0, y: reduced ? 0 : -26, transition: { duration: 0.3, ease: "easeIn" } }} className="absolute inset-x-0 bottom-0 flex flex-col px-5 pb-[5.25rem] text-white/75 wide:inset-y-0 wide:right-auto wide:w-[46vw] wide:justify-between wide:px-[3vw] wide:pb-[3vw] wide:pt-[min(8.5vw,16svh)] short:!pt-5 short:!pb-3">
+    <motion.section exit={{ opacity: 0, y: reduced ? 0 : -26, transition: { duration: 0.3, ease: "easeIn" } }} className={`absolute inset-x-0 bottom-0 flex flex-col px-5 pb-[5.25rem] text-white/75 wide:inset-y-0 wide:right-auto ${tight ? "wide:w-[37vw]" : "wide:w-[46vw]"} wide:justify-between wide:px-[3vw] wide:pb-[3vw] wide:pt-[min(8.5vw,16svh)] short:!pt-5 short:!pb-3`}>
       <H className={`font-normal leading-[1.03] tracking-[-0.035em] text-balance short:!text-[1.65rem] ${big ? "text-[clamp(2.1rem,min(4.7vw,9.4svh),5.6rem)]" : "text-[clamp(1.9rem,min(3.9vw,8svh),4.6rem)]"}`}>
         {lines.map((l, k) => (
           <span key={k} className="block overflow-hidden pb-[0.24em] -mb-[0.24em]">

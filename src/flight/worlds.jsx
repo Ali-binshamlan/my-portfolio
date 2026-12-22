@@ -50,17 +50,17 @@ function Desk() {
   const cloth = <meshStandardMaterial color="#20292c" roughness={0.9} />;
   return (
     <group position={[SEAT[0], 0, SEAT[2]]} rotation={[0, SEAT_RY, 0]}>
-      <group position={[0, 0, 0.95]}>
+      <group position={[0, 0.05, 0.98]}>
         <RoundedBox args={[1.7, 0.045, 0.78]} radius={0.018} position={[0, 0.735, 0]} castShadow receiveShadow>
           {wood}
         </RoundedBox>
         {[-0.72, 0.72].map((x) => (
           <group key={x} position={[x, 0, 0]}>
-            <mesh position={[0, 0.36, 0]} castShadow>
-              <boxGeometry args={[0.05, 0.72, 0.05]} />
+            <mesh position={[0, 0.34, 0]} castShadow>
+              <boxGeometry args={[0.05, 0.76, 0.05]} />
               {metal}
             </mesh>
-            <mesh position={[0, 0.02, 0]} castShadow>
+            <mesh position={[0, -0.03, 0]} castShadow>
               <boxGeometry args={[0.06, 0.035, 0.66]} />
               {metal}
             </mesh>
@@ -97,14 +97,14 @@ function Desk() {
         ))}
       </group>
       <group ref={chair}>
-        <RoundedBox args={[0.52, 0.09, 0.5]} radius={0.04} position={[0, 0.43, 0.04]} castShadow>
+        <RoundedBox args={[0.56, 0.08, 0.52]} radius={0.036} position={[0, 0.385, 0.06]} castShadow>
           {cloth}
         </RoundedBox>
-        <RoundedBox args={[0.48, 0.62, 0.07]} radius={0.034} position={[0, 0.84, -0.25]} rotation={[-0.1, 0, 0]} castShadow>
+        <RoundedBox args={[0.5, 0.17, 0.06]} radius={0.028} position={[0, 0.49, -0.21]} rotation={[-0.12, 0, 0]} castShadow>
           {cloth}
         </RoundedBox>
-        <mesh position={[0, 0.24, 0]} castShadow>
-          <cylinderGeometry args={[0.03, 0.035, 0.36, 12]} />
+        <mesh position={[0, 0.21, 0]} castShadow>
+          <cylinderGeometry args={[0.03, 0.035, 0.3, 12]} />
           {metal}
         </mesh>
         {[0, 1, 2, 3, 4].map((i) => (
