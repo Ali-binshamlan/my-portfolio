@@ -2,49 +2,95 @@
 @import "@fontsource/ibm-plex-sans/400";
 @import "@fontsource/ibm-plex-sans/500";
 @import "@fontsource/ibm-plex-sans/600";
+@import "@fontsource/ibm-plex-mono/400";
+@import "@fontsource/ibm-plex-mono/500";
+@import "@fontsource-variable/bricolage-grotesque";
 
 @theme {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-display: "IBM Plex Sans", system-ui, sans-serif;
-  /* لوحة هادئة: أبيض نظيف + أزرق واحد */
-  --color-ink: #1b2433;
-  --color-accent: #2f5be8;
-  --color-soft: #f2f5fc;
-  --color-paper: #fbfcfe;
-  --color-line: #e3e8f2;
-  /* أسماء قديمة تستخدمها صفحة المشروع */
-  --color-coral: #2f5be8;
-  --color-lilac: #dbe5ff;
-  --color-deep: #2f5be8;
-  --color-mist: #f2f5fc;
-  --color-blueprint: #2f5be8;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Bricolage Grotesque Variable", "IBM Plex Sans", sans-serif;
+  /* صباح شبام: سماء فاتحة، طين الأبراج، جير أبيض، نخيل */
+  --color-ink: #1c2b2d;
+  --color-palm: #17694f;
+  --color-clay: #b5531f;
+  --color-sky: #d5e8ee;
+  --color-chrome: #eef2f1;
+  --color-line: #dae2e0;
 }
 
-/* موقع بصفحة واحدة: لا تمرير */
+/* الموقع كله لابتوب بحجم الشاشة. حجم الخط يتبع حجم اللابتوب حتى تبقى النوافذ متناسبة */
+html { font-size: 16px; }
+@media (min-width: 768px) {
+  html { font-size: clamp(12.5px, min(1.111vw, 1.78vh), 20px); }
+}
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
-  background: #fbfcfe;
-  color: #1b2433;
+  background: #e4eaea;
+  color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
 }
-.font-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.03em; }
-::selection { background: #2f5be8; color: #fff; }
-:focus-visible { outline: 3px solid #2f5be8; outline-offset: 3px; }
+.font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.03em; }
+::selection { background: #17694f; color: #fff; }
+:focus-visible { outline: 3px solid #17694f; outline-offset: 2px; }
+button { cursor: pointer; }
 
-@keyframes screen-scroll {
-  0%, 8% { object-position: 50% 0%; }
-  92%, 100% { object-position: 50% 100%; }
+/* ===== هيكل اللابتوب ===== */
+.room {
+  --deck: clamp(56px, 13dvh, 128px);
+  --lid-h: calc(100dvh - var(--deck) - 48px);
+  --lid-w: min(calc(100vw / 1.11), calc(var(--lid-h) * 1.75));
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  perspective: 3200px; perspective-origin: 50% 40%;
 }
+@media (min-width: 768px) and (max-aspect-ratio: 1/1) { .room { --lid-h: calc(var(--lid-w) * 0.8); --lid-w: calc(100vw / 1.11); } }
+@media (max-width: 767px) {
+  .room { --deck: clamp(84px, 17dvh, 150px); --lid-w: calc(100vw - 8px); --lid-h: calc(100dvh - var(--deck) - 26px); }
+}
+.lid {
+  width: var(--lid-w); height: var(--lid-h); flex: none;
+  padding: 1.05rem 0.7rem 0.8rem;
+  background: #14191a;
+  border-radius: 1.3rem 1.3rem 0.35rem 0.35rem;
+  box-shadow: 0 0 0 2px #aab3b4, 0 0 0 3px #e9eded;
+  position: relative; transform-origin: 50% 100%;
+}
+@media (max-width: 767px) { .lid { padding: 0.8rem 0.3rem 0.35rem; } }
+.screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 0.55rem; background: #0b0f10; isolation: isolate; }
 
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes marquee-rev { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-@keyframes spin-slow { to { transform: rotate(360deg); } }
-.marquee { display: flex; width: max-content; animation: marquee var(--dur, 36s) linear infinite; }
-.marquee-rev { display: flex; width: max-content; animation: marquee-rev var(--dur, 40s) linear infinite; }
-.marquee:hover, .marquee-rev:hover { animation-play-state: paused; }
-.spin-slow { animation: spin-slow 18s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .marquee, .marquee-rev, .spin-slow { animation: none; }
+.deck { width: var(--lid-w); height: var(--deck); flex: none; perspective: 3200px; perspective-origin: 50% 0; position: relative; }
+.deck-plane {
+  position: absolute; inset: 0 0 auto 0; height: calc(var(--deck) * 2.3);
+  transform-origin: 50% 0; transform: rotateX(66deg); transform-style: preserve-3d;
+  background: linear-gradient(#b4bcbd, #d3d9d9 14%, #dfe4e4);
+  border-radius: 0 0 1.6rem 1.6rem;
+  padding: 1.6% 3.2% 0;
 }
+.deck-lip {
+  position: absolute; left: 0; right: 0; top: 100%; height: 18px;
+  transform-origin: 50% 0; transform: rotateX(-66deg);
+  background: linear-gradient(#f3f6f6, #98a2a3); border-radius: 0 0 1.2rem 1.2rem;
+}
+.keys { height: 64%; display: flex; flex-direction: column; gap: 3.2%; background: #aeb7b8; padding: 0.35%; border-radius: 0.5rem; }
+.keys > div { flex: 1; display: flex; gap: 0.5%; }
+.key {
+  flex: 1 1 0; border-radius: 0.3rem; background: #20282a; color: #b9c4c5;
+  display: grid; place-items: center; font-size: 0.8rem; text-transform: uppercase; line-height: 1;
+  transition: background 0.35s, color 0.35s;
+}
+.key.hit { background: #ffc766; color: #1c2b2d; transition: none; }
+.trackpad { width: 34%; height: 25%; margin: 2% auto 0; border-radius: 0.6rem; background: #cbd2d2; box-shadow: inset 0 0 0 1px #a9b3b4; transition: background 0.4s; }
+.trackpad.hit { background: #ffe0a6; transition: none; }
+.shadow-floor { position: absolute; left: 4%; right: 4%; bottom: -14px; height: 26px; border-radius: 50%; background: rgba(28, 43, 45, 0.28); filter: blur(14px); z-index: -1; }
+
+/* مؤشر علي عندما يقف فوق عنصر */
+.ali-hover { outline: 2px solid #b5531f; outline-offset: 2px; }
+
+.caret { display: inline-block; width: 0.55ch; height: 1.1em; vertical-align: -0.18em; background: #17694f; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+
+.thin-scroll { scrollbar-width: thin; scrollbar-color: #b9c5c3 transparent; }
